@@ -70,12 +70,21 @@
                 </span>
             </div>
         </div>
-        <div class="max-w-4xl mx-auto mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-            <span>Esta sesión <time id="usage-session" class="font-semibold tabular-nums">00:00:00</time></span>
-            <span>Total acumulado <time id="usage-total" class="font-semibold tabular-nums">00:00:00</time></span>
-            <span id="usage-note" class="w-full text-xs text-indigo-100">Cuenta con la app visible o la reproducción continua activa. El total se guarda en este navegador.</span>
-        </div>
     </header>
+
+    <section aria-label="Tiempo de uso" class="max-w-4xl mx-auto w-full px-4 mt-4">
+        <div class="flex flex-wrap gap-2 text-sm font-medium text-white">
+            <span class="bg-indigo-700 px-3 py-1 rounded-full shadow-inner">
+                <i class="fa-solid fa-stopwatch mr-1.5 text-amber-300" aria-hidden="true"></i>
+                Esta sesión <time id="usage-session" class="font-semibold tabular-nums">00:00:00</time>
+            </span>
+            <span class="bg-indigo-700 px-3 py-1 rounded-full shadow-inner">
+                <i class="fa-solid fa-clock mr-1.5 text-amber-300" aria-hidden="true"></i>
+                Total acumulado <time id="usage-total" class="font-semibold tabular-nums">00:00:00</time>
+            </span>
+        </div>
+        <p id="usage-note" class="mt-2 text-xs text-slate-500">Cuenta con la app visible o la reproducción continua activa. El total se guarda en este navegador.</p>
+    </section>
 
     <nav class="section-nav" aria-label="Secciones de estudio">
         <button type="button" data-section="phrases" aria-pressed="true">Frases</button>
@@ -156,6 +165,14 @@
 
         <!-- Main Card & Player (2/3 width on md) -->
         <div class="md:col-span-2 space-y-6">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
+                <div>
+                    <p id="section-progress" class="text-sm font-semibold text-indigo-900"></p>
+                    <p id="progress-note" class="text-xs text-indigo-700">Al volver a esta sección continuarás por la ficha siguiente.</p>
+                </div>
+                <button id="restart-section" type="button" class="rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">Empezar desde el principio</button>
+            </div>
 
             <!-- Flashcard Display -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col justify-between min-h-[320px] relative overflow-hidden" aria-label="Ficha de estudio">
@@ -12360,6 +12377,9 @@ const PHRASES_DATA = [
         const starredPhrasesCount = document.getElementById('starred-phrases-count');
         const sectionCountLabel = document.getElementById('section-count-label');
         const sectionButtons = document.querySelectorAll('[data-section]');
+        const sectionProgress = document.getElementById('section-progress');
+        const progressNote = document.getElementById('progress-note');
+        const restartSection = document.getElementById('restart-section');
         const searchInput = document.getElementById('search-input');
         const categoryFilter = document.getElementById('category-filter');
         const categorySelect = document.getElementById('category-select');
@@ -12414,6 +12434,7 @@ const PHRASES_DATA = [
         let isAutoplayRunning = false;
         let autoplayTimeout = null;
         let autoplayRun = 0;
+        const sectionPositions = new Map();
 
         // Speech Synthesis Voices
         let voices = [];
@@ -12423,13 +12444,13 @@ const PHRASES_DATA = [
         // Initialize App
         window.addEventListener('DOMContentLoaded', () => {
             // Load Starred set from localStorage
-            const savedStars = localStorage.getItem('starred_phrases');
-            if (savedStars) {
-                try {
+            try {
+                const savedStars = localStorage.getItem('starred_phrases');
+                if (savedStars) {
                     starredPhrases = new Set(JSON.parse(savedStars));
-                } catch(e) {
-                    starredPhrases = new Set();
                 }
+            } catch {
+                starredPhrases = new Set();
             }
             selectSection('phrases');
             
@@ -12440,10 +12461,11 @@ const PHRASES_DATA = [
             }
         });
 
-        function selectSection(section) {
+        function selectSection(section, restart = false) {
             stopAutoplay();
             activeSection = section;
             const { cards, countLabel, search } = sections[section];
+            const nextIndex = restart ? 0 : nextSectionIndex(section);
             sectionButtons.forEach(button => {
                 button.setAttribute('aria-pressed', String(button.dataset.section === section));
             });
@@ -12451,6 +12473,7 @@ const PHRASES_DATA = [
             totalPhrasesCount.textContent = cards.length;
             searchInput.value = '';
             searchInput.placeholder = search;
+            setStarredOnly(false);
             categorySelect.replaceChildren(new Option('Todas las categorías', 'all'));
             const categories = new Set(cards.map(card => card.category).filter(Boolean));
             categories.forEach(category => categorySelect.add(new Option(category, category)));
@@ -12460,7 +12483,33 @@ const PHRASES_DATA = [
                 ? 'Reproduce la pregunta, la respuesta y sus traducciones'
                 : 'Reproduce el inglés y, si está disponible, la traducción';
             updateStarredCount();
-            filterPhrases();
+            filterPhrases(nextIndex);
+        }
+
+        function progressStorageFailed() {
+            progressNote.textContent = 'El navegador no permite guardar el avance entre visitas. Se conserva mientras esta página siga abierta.';
+        }
+
+        function nextSectionIndex(section) {
+            let lastId = sectionPositions.get(section);
+            try {
+                const saved = localStorage.getItem('englishapp_progress_' + section);
+                if (saved !== null) lastId = JSON.parse(saved);
+            } catch {
+                progressStorageFailed();
+            }
+            const cards = sections[section].cards;
+            const lastIndex = cards.findIndex(card => card.id === lastId);
+            return (lastIndex + 1) % cards.length;
+        }
+
+        function saveSectionPosition(card) {
+            sectionPositions.set(activeSection, card.id);
+            try {
+                localStorage.setItem('englishapp_progress_' + activeSection, JSON.stringify(card.id));
+            } catch {
+                progressStorageFailed();
+            }
         }
 
         // Functions
@@ -12513,7 +12562,7 @@ const PHRASES_DATA = [
             return text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
         }
 
-        function filterPhrases() {
+        function filterPhrases(startIndex = 0) {
             if (isAutoplayRunning) stopAutoplay();
             const searchQuery = normalizeSearch(searchInput.value.trim());
             const category = categorySelect.value;
@@ -12523,7 +12572,7 @@ const PHRASES_DATA = [
                 && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish]
                     .some(text => text && normalizeSearch(text).includes(searchQuery)))
             );
-            currentIndex = 0;
+            currentIndex = Number.isInteger(startIndex) ? startIndex : 0;
             updateDisplay();
         }
 
@@ -12535,6 +12584,10 @@ const PHRASES_DATA = [
             cardCategoryLabel.hidden = !card?.category;
             englishText.textContent = card?.english ?? 'Ninguna ficha coincide con los filtros';
             englishText.lang = card ? 'en' : 'es';
+            sectionProgress.textContent = card
+                ? `${sections[activeSection].itemLabel} ${sections[activeSection].cards.indexOf(card) + 1} de ${sections[activeSection].cards.length}`
+                : 'Sin fichas para estos filtros';
+            if (card) saveSectionPosition(card);
 
             const isStarred = Boolean(card && starredPhrases.has(card.id));
             starBtn.innerHTML = isStarred
@@ -12708,8 +12761,8 @@ const PHRASES_DATA = [
         searchInput.addEventListener('input', filterPhrases);
         categorySelect.addEventListener('change', filterPhrases);
         
-        toggleStarredFilter.addEventListener('click', () => {
-            starredOnly = !starredOnly;
+        function setStarredOnly(enabled) {
+            starredOnly = enabled;
             if (starredOnly) {
                 starredOnlyBadge.textContent = "ON";
                 starredOnlyBadge.classList.replace('bg-slate-200', 'bg-amber-400');
@@ -12719,6 +12772,12 @@ const PHRASES_DATA = [
                 starredOnlyBadge.classList.replace('bg-amber-400', 'bg-slate-200');
                 starredOnlyBadge.classList.replace('text-white', 'text-slate-600');
             }
+        }
+
+        restartSection.addEventListener('click', () => selectSection(activeSection, true));
+
+        toggleStarredFilter.addEventListener('click', () => {
+            setStarredOnly(!starredOnly);
             filterPhrases();
         });
 
