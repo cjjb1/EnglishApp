@@ -15,6 +15,7 @@ Aplicación web de aprendizaje de inglés con **2.010 frases originales** y **4.
 * **Modo Flashcard (Quiz):** Oculta la traducción en español hasta que decidas revelarla para poner a prueba tu memoria.
 * **Voces Sintéticas Nativas:** Integración con la Web Speech API del navegador para pronunciación clara en tiempo real con selector de acento (US/UK) y control de velocidad (0.5x - 1.5x).
 * **Favoritos Persistentes:** Marca fichas con estrella ($\star$) para repasarlas por sección. Se guardan en el navegador del dispositivo.
+* **Tiempo de uso:** Contadores de sesión y acumulado en formato horas, minutos y segundos. La sesión comienza al abrir o recargar la página. El acumulado se guarda en este navegador. Cuenta mientras la app está visible o la reproducción continua está activa.
 * **100% Responsivo:** Interfaz moderna y adaptable a ordenadores, tablets y teléfonos móviles (diseñada con Tailwind CSS).
 * **Biblioteca de Audio MP3 (Offline):** Incluye 80 pistas de audio MP3 (una por categoría, ~51 MB en total) listas para reproducir con la pantalla bloqueada en apps como VLC.
 

@@ -70,6 +70,11 @@
                 </span>
             </div>
         </div>
+        <div class="max-w-4xl mx-auto mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <span>Esta sesión <time id="usage-session" class="font-semibold tabular-nums">00:00:00</time></span>
+            <span>Total acumulado <time id="usage-total" class="font-semibold tabular-nums">00:00:00</time></span>
+            <span id="usage-note" class="w-full text-xs text-indigo-100">Cuenta con la app visible o la reproducción continua activa. El total se guarda en este navegador.</span>
+        </div>
     </header>
 
     <nav class="section-nav" aria-label="Secciones de estudio">
@@ -12620,6 +12625,7 @@ const PHRASES_DATA = [
             if (!speech || currentPhrasesList.length === 0) return;
             speech.cancel();
             isAutoplayRunning = true;
+            window.dispatchEvent(new Event('usage-activity-change'));
             autoplayToggle.textContent = "Detener";
             autoplayToggle.classList.replace('bg-slate-100', 'bg-red-500');
             autoplayToggle.classList.replace('text-slate-700', 'text-white');
@@ -12631,6 +12637,7 @@ const PHRASES_DATA = [
 
         function stopAutoplay() {
             isAutoplayRunning = false;
+            window.dispatchEvent(new Event('usage-activity-change'));
             autoplayRun++;
             clearTimeout(autoplayTimeout);
             autoplayTimeout = null;
@@ -12796,5 +12803,6 @@ const PHRASES_DATA = [
             delayEsLabel.textContent = `${parseFloat(delayEsRange.value).toFixed(1)}s`;
         });
     </script>
+    <script src="usage-timer.js"></script>
 </body>
 </html>
