@@ -1,4 +1,4 @@
-# EnglishApp - Aprendizaje Activo de Inglés 🎧🇺🇸
+# Connect English - Aprendizaje Activo de Inglés 🎧🇺🇸
 
 Aplicación web de aprendizaje de inglés con **2.010 frases originales** y **4.000 fichas adicionales del manual A2–B1**. Las cinco secciones comparten búsqueda, favoritos, tarjetas y pronunciación.
 
@@ -17,6 +17,8 @@ Aplicación web de aprendizaje de inglés con **2.010 frases originales** y **4.
 * **Favoritos Persistentes:** Marca fichas con estrella ($\star$) para repasarlas por sección. Se guardan en el navegador del dispositivo.
 * **Tiempo de uso:** Contadores de sesión y acumulado en formato horas, minutos y segundos. La sesión comienza al abrir o recargar la página. El acumulado se guarda en este navegador. Cuenta mientras la app está visible o la reproducción continua está activa.
 * **Continuar por sección:** Al abrir una sección se muestra la ficha siguiente a la última visitada, con un botón para empezar desde el principio. El avance se guarda por separado para cada sección en este navegador. Al terminar la última ficha, el recorrido vuelve a la primera.
+* **Aplicación instalable:** Icono propio y apertura en ventana independiente desde la pantalla de inicio.
+* **Estudio sin conexión:** Tras completar la primera carga con conexión, quedan guardadas la interfaz y las 6.010 fichas. La pronunciación depende de las voces disponibles en el dispositivo.
 * **100% Responsivo:** Interfaz moderna y adaptable a ordenadores, tablets y teléfonos móviles (diseñada con Tailwind CSS).
 * **Biblioteca de Audio MP3 (Offline):** Incluye 80 pistas de audio MP3 (una por categoría, ~51 MB en total) listas para reproducir con la pantalla bloqueada en apps como VLC.
 
@@ -67,6 +69,34 @@ Y abrir `http://localhost:8000` en tu navegador.
 Para actualizar el contenido del manual, guarda el Excel en
 `doc/Manual_ingles_A2_B1_4000_elementos.xlsx` y ejecuta `python import_manual.py`.
 El navegador carga `manual-data.js` directamente y no necesita el Excel.
+
+## Instalación en el móvil
+
+Abre la dirección HTTPS publicada y espera al mensaje «Fichas disponibles sin conexión».
+En Android, pulsa **Instalar aplicación** o utiliza la opción de instalación de Chrome.
+En iPhone, abre Safari y selecciona **Compartir → Añadir a pantalla de inicio**.
+Activa **Abrir como app web** si aparece.
+
+Los favoritos, el tiempo acumulado y el avance se guardan en el almacenamiento del navegador
+o de la aplicación instalada. La transferencia de datos desde el navegador a la app instalada
+depende del sistema y del navegador.
+
+La caché incluye el contenido de estudio y los recursos de la interfaz.
+Las pistas MP3 de `Audios/` se descargan por separado. Las voces del sistema
+pueden requerir conexión según el dispositivo y la voz seleccionada.
+
+Para comprobar la instalación localmente, utiliza `http://localhost:8000`.
+El registro del service worker requiere HTTPS o localhost.
+
+## Publicar una actualización
+
+Si cambias clases de estilo en el HTML o JavaScript, ejecuta `npm ci` y
+`npm run build:css`, y guarda también el archivo generado `assets/app.css`.
+Render sirve los archivos ya compilados del repositorio.
+
+Incrementa la versión de `CACHE_NAME` en `sw.js` siempre que cambie un archivo
+incluido en su caché. Los usuarios verán **Actualizar aplicación** cuando la nueva
+versión esté descargada. Al pulsarlo se recarga la app y se conservan los datos locales.
 
 ---
 

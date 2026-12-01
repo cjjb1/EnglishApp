@@ -1,0 +1,10 @@
+{
+  "name": "connect-english",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i styles/tailwind.css -o assets/app.css --content index.html,pwa.js --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
