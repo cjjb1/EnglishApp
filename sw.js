@@ -1,10 +1,12 @@
 // Increment the version whenever a cached file changes.
 const CACHE_PREFIX = 'connect-english-';
-const CACHE_NAME = CACHE_PREFIX + 'v2';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
 const APP_FILES = [
     './',
     './index.html',
+    './data.js',
     './manual-data.js',
+    './app.js',
     './usage-timer.js',
     './pwa.js',
     './manifest.webmanifest',

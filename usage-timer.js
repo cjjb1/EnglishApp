@@ -2,21 +2,22 @@
     const sessionDisplay = document.getElementById('usage-session');
     const totalDisplay = document.getElementById('usage-total');
     const note = document.getElementById('usage-note');
-    const storagePrefix = 'englishapp_usage_session_';
-    // Each page writes its own record so concurrent tabs cannot overwrite time.
-    const sessionKey = storagePrefix + (
-        globalThis.crypto?.randomUUID?.() ?? Date.now() + '_' + Math.random()
-    );
+    const legacyPrefix = 'englishapp_usage_session_';
+    const saveInterval = 15_000;
+    let database;
+    let channel;
     let sessionMilliseconds = 0;
-    let otherSessionsMilliseconds = 0;
+    let savedSessionMilliseconds = 0;
+    let savedTotalMilliseconds = 0;
     let lastTick = performance.now();
+    let lastSync = lastTick;
     let pageActive = true;
-    let counting = shouldCount();
-    let storageAvailable = true;
-
-    function shouldCount() {
-        return pageActive && (!document.hidden || isAutoplayRunning);
-    }
+    let autoplayActive = false;
+    let counting = !document.hidden;
+    let syncing = false;
+    let syncQueued = false;
+    let scanLegacyOnOpen = true;
+    const changedLegacyKeys = new Set();
 
     function formatTime(milliseconds) {
         const seconds = Math.floor(milliseconds / 1000);
@@ -27,62 +28,173 @@
         ].map(value => String(value).padStart(2, '0')).join(':');
     }
 
-    function storageFailed() {
-        storageAvailable = false;
-        note.textContent = 'El navegador no permite guardar el tiempo. El acumulado de esta visita se conserva mientras la página siga abierta.';
+    function render() {
+        sessionDisplay.textContent = formatTime(sessionMilliseconds);
+        totalDisplay.textContent = formatTime(
+            savedTotalMilliseconds + sessionMilliseconds - savedSessionMilliseconds
+        );
     }
 
-    function readOtherSessions() {
-        if (!storageAvailable) return;
+    function storageFailed() {
+        channel?.close();
+        channel = undefined;
+        database?.close();
+        database = undefined;
+        note.textContent = 'El navegador no permite guardar el tiempo. El tiempo sin guardar se conserva mientras esta página siga abierta.';
+    }
+
+    function readLegacySessions(keys, scanAll) {
+        const sessions = new Map();
         try {
-            let total = 0;
-            for (let index = 0; index < localStorage.length; index++) {
-                const key = localStorage.key(index);
-                if (!key?.startsWith(storagePrefix) || key === sessionKey) continue;
-                const value = Number(localStorage.getItem(key));
-                if (Number.isFinite(value) && value >= 0) total += value;
+            if (scanAll) {
+                for (let index = 0; index < localStorage.length; index++) {
+                    const key = localStorage.key(index);
+                    if (key?.startsWith(legacyPrefix)) keys.add(key);
+                }
             }
-            otherSessionsMilliseconds = total;
+            for (const key of keys) {
+                const value = localStorage.getItem(key);
+                if (value !== null) sessions.set(key, value);
+            }
         } catch {
-            storageFailed();
+            // IndexedDB can still save new sessions if localStorage is unavailable.
+        }
+        return sessions;
+    }
+
+    function removeLegacySessions(sessions) {
+        try {
+            for (const [key, value] of sessions) {
+                if (localStorage.getItem(key) === value) localStorage.removeItem(key);
+            }
+        } catch {
+            // The archive is already committed and will not be imported again.
         }
     }
 
-    function update(persist = true) {
+    function refreshTotal() {
+        if (!database) return;
+        const request = database.transaction('usage').objectStore('usage').get('total');
+        request.onsuccess = () => {
+            savedTotalMilliseconds = Math.max(savedTotalMilliseconds, request.result ?? 0);
+            render();
+        };
+    }
+
+    function syncTotal(force = false) {
+        if (!database) return;
+        const snapshot = Math.floor(sessionMilliseconds);
+        const delta = snapshot - savedSessionMilliseconds;
+        if (!force && delta < saveInterval
+            && (!changedLegacyKeys.size || lastTick - lastSync < saveInterval)) return;
+        if (syncing) {
+            if (force) syncQueued = true;
+            return;
+        }
+
+        // A read/write transaction serializes increments from multiple tabs.
+        const transaction = database.transaction('usage', 'readwrite');
+        const store = transaction.objectStore('usage');
+        const getTotal = store.get('total');
+        const scanAll = scanLegacyOnOpen;
+        const legacyKeys = new Set(changedLegacyKeys);
+        changedLegacyKeys.clear();
+        scanLegacyOnOpen = false;
+        lastSync = lastTick;
+        let total;
+        let legacySessions;
+        let legacyDelta = 0;
+        syncing = true;
+        getTotal.onsuccess = () => {
+            total = (getTotal.result ?? 0) + delta;
+            if (delta || getTotal.result === undefined) store.put(total, 'total');
+            if (scanAll || legacyKeys.size) {
+                legacySessions = readLegacySessions(legacyKeys, scanAll);
+                if (legacySessions.size) {
+                    // An open copy of the previous PWA version can write the same old key again.
+                    const getOffsets = store.get('legacyOffsets');
+                    getOffsets.onsuccess = () => {
+                        const offsets = getOffsets.result ?? new Map();
+                        for (const [key, value] of legacySessions) {
+                            const elapsed = Number(value);
+                            const imported = offsets.get(key) ?? 0;
+                            if (!Number.isSafeInteger(elapsed) || elapsed <= imported) continue;
+                            legacyDelta += elapsed - imported;
+                            offsets.set(key, elapsed);
+                        }
+                        if (legacyDelta) {
+                            total += legacyDelta;
+                            store.put(total, 'total');
+                            store.put(offsets, 'legacyOffsets');
+                        }
+                    };
+                }
+            }
+        };
+        transaction.oncomplete = () => {
+            savedSessionMilliseconds = snapshot;
+            savedTotalMilliseconds = total;
+            syncing = false;
+            if (legacySessions) removeLegacySessions(legacySessions);
+            if (delta || legacyDelta) channel?.postMessage('total-changed');
+            render();
+            if (syncQueued) {
+                syncQueued = false;
+                syncTotal(true);
+            }
+        };
+        transaction.onabort = storageFailed;
+    }
+
+    function update(force = false) {
         const now = performance.now();
         if (counting) sessionMilliseconds += Math.max(0, now - lastTick);
         lastTick = now;
-        counting = shouldCount();
-        sessionDisplay.textContent = formatTime(sessionMilliseconds);
-        totalDisplay.textContent = formatTime(otherSessionsMilliseconds + sessionMilliseconds);
-        if (storageAvailable && persist) {
-            try {
-                localStorage.setItem(sessionKey, String(Math.floor(sessionMilliseconds)));
-            } catch {
-                storageFailed();
-            }
-        }
+        counting = pageActive && (!document.hidden || autoplayActive);
+        render();
+        syncTotal(force);
     }
 
-    document.addEventListener('visibilitychange', update);
-    window.addEventListener('usage-activity-change', update);
+    document.addEventListener('visibilitychange', () => update(true));
+    window.addEventListener('usage-activity-change', event => {
+        autoplayActive = event.detail === true;
+        update();
+    });
     window.addEventListener('pagehide', () => {
         pageActive = false;
-        update();
+        update(true);
     });
     window.addEventListener('pageshow', () => {
         pageActive = true;
-        readOtherSessions();
-        update();
+        update(true);
     });
     window.addEventListener('storage', event => {
-        if (event.key === null || event.key.startsWith(storagePrefix)) {
-            readOtherSessions();
-            update(false);
+        if (event.newValue !== null && event.key?.startsWith(legacyPrefix)) {
+            changedLegacyKeys.add(event.key);
         }
     });
 
-    readOtherSessions();
-    update();
+    try {
+        const request = indexedDB.open('connect-english', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('usage');
+        request.onerror = storageFailed;
+        request.onsuccess = () => {
+            database = request.result;
+            database.onversionchange = storageFailed;
+            try {
+                if (typeof BroadcastChannel === 'function') {
+                    channel = new BroadcastChannel('englishapp-usage');
+                    channel.onmessage = refreshTotal;
+                }
+            } catch {
+                // Without a channel, the total still refreshes on visibility changes.
+            }
+            syncTotal(true);
+        };
+    } catch {
+        storageFailed();
+    }
+
+    render();
     setInterval(update, 1000);
 })();

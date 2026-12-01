@@ -1,0 +1,568 @@
+// DOM Elements
+const totalPhrasesCount = document.getElementById('total-phrases-count');
+const starredPhrasesCount = document.getElementById('starred-phrases-count');
+const favoritesStatus = document.getElementById('favorites-status');
+const sectionCountLabel = document.getElementById('section-count-label');
+const exerciseMenu = document.getElementById('exercise-menu');
+const studyView = document.getElementById('study-view');
+const studyTitle = document.getElementById('study-title');
+const backToExercises = document.getElementById('back-to-exercises');
+const sectionButtons = new Map(Array.from(exerciseMenu.querySelectorAll('[data-section]'),
+    button => [button.dataset.section, button]));
+const homeTitle = document.title;
+const sectionProgress = document.getElementById('section-progress');
+const progressNote = document.getElementById('progress-note');
+const restartSection = document.getElementById('restart-section');
+const searchInput = document.getElementById('search-input');
+const categoryFilter = document.getElementById('category-filter');
+const categorySelect = document.getElementById('category-select');
+const toggleStarredFilter = document.getElementById('toggle-starred-filter');
+const starredOnlyBadge = document.getElementById('starred-only-badge');
+
+const voiceSelect = document.getElementById('voice-select');
+const spanishVoiceSelect = document.getElementById('spanish-voice-select');
+const speedRange = document.getElementById('speed-range');
+const speedLabel = document.getElementById('speed-label');
+const voiceStatus = document.getElementById('voice-status');
+const speechSettingsStatus = document.getElementById('speech-settings-status');
+
+const cardIndexLabel = document.getElementById('card-index-label');
+const cardCategoryLabel = document.getElementById('card-category-label');
+const starBtn = document.getElementById('star-btn');
+const englishText = document.getElementById('english-text');
+const spanishCard = document.getElementById('spanish-card');
+const spanishText = document.getElementById('spanish-text');
+const revealBtn = document.getElementById('reveal-btn');
+const englishCard = document.getElementById('english-card');
+const questionAnswer = document.getElementById('question-answer');
+const answerEnglish = document.getElementById('answer-english');
+const answerSpanish = document.getElementById('answer-spanish');
+const playAnswerBtn = document.getElementById('play-answer-btn');
+
+const prevBtn = document.getElementById('prev-btn');
+const nextBtn = document.getElementById('next-btn');
+const playEnBtn = document.getElementById('play-en-btn');
+const playEsBtn = document.getElementById('play-es-btn');
+const shuffleBtn = document.getElementById('shuffle-btn');
+
+const autoplayToggle = document.getElementById('autoplay-toggle');
+const autoplayDescription = document.getElementById('autoplay-description');
+const autoplaySettings = document.getElementById('autoplay-settings');
+const delayEnRange = document.getElementById('delay-en-range');
+const delayEsRange = document.getElementById('delay-es-range');
+const delayEnLabel = document.getElementById('delay-en-label');
+const delayEsLabel = document.getElementById('delay-es-label');
+
+const sections = {
+    phrases: { cards: PHRASES_DATA, countLabel: 'Frases', itemLabel: 'Frase', search: 'Buscar frase…' },
+    construction: { cards: MANUAL_DATA.construction, countLabel: 'Frases', itemLabel: 'Frase', search: 'Buscar frase…' },
+    tenses: { cards: MANUAL_DATA.tenses, countLabel: 'Ejemplos', itemLabel: 'Ejemplo', search: 'Buscar ejemplo…' },
+    vocabulary: { cards: MANUAL_DATA.vocabulary, countLabel: 'Palabras', itemLabel: 'Palabra', search: 'Buscar palabra…' },
+    questions: { cards: MANUAL_DATA.questions, countLabel: 'Preguntas', itemLabel: 'Pregunta', search: 'Buscar pregunta o respuesta…' },
+};
+const speech = window.speechSynthesis;
+let activeSection = null;
+let currentPhrasesList = []; // Active list matching current filters
+let currentIndex = 0;
+let starredPhrases = new Set();
+let starredOnly = false;
+let isAutoplayRunning = false;
+let autoplayTimeout = null;
+let autoplayRun = 0;
+const sectionPositions = new Map();
+
+const speechSettingsKey = 'englishapp_speech_settings';
+const speechRanges = [
+    { key: 'speed', input: speedRange, label: speedLabel, suffix: 'x' },
+    { key: 'delayEn', input: delayEnRange, label: delayEnLabel, suffix: 's' },
+    { key: 'delayEs', input: delayEsRange, label: delayEsLabel, suffix: 's' },
+];
+let preferredEnglish = 'auto';
+let preferredSpanish = 'auto';
+let englishVoices = [];
+let spanishVoices = [];
+
+// Initialize App
+window.addEventListener('DOMContentLoaded', () => {
+    // Load Starred set from localStorage
+    try {
+        const savedStars = JSON.parse(localStorage.getItem('starred_phrases'));
+        if (Array.isArray(savedStars)) {
+            starredPhrases = new Set(savedStars.filter(isCardId));
+        }
+    } catch {
+        favoritesStatus.hidden = false;
+    }
+    loadSpeechSettings();
+    const section = history.state?.exercise;
+    if (sectionButtons.has(section)) showExercise(section);
+
+    // Load voices
+    if (speech) {
+        initVoices();
+        speech.addEventListener('voiceschanged', initVoices);
+    } else {
+        showVoiceStatus('Este navegador no permite la pronunciación de las fichas.');
+    }
+});
+
+function showExercise(section) {
+    const title = sectionButtons.get(section).querySelector('span').textContent;
+    selectSection(section);
+    studyTitle.textContent = title;
+    document.title = `${title} · Connect English`;
+    exerciseMenu.hidden = true;
+    studyView.hidden = false;
+    studyTitle.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+}
+
+function showExerciseMenu() {
+    const previousButton = sectionButtons.get(activeSection);
+    stopAutoplay();
+    activeSection = null;
+    document.title = homeTitle;
+    studyView.hidden = true;
+    exerciseMenu.hidden = false;
+    previousButton?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+}
+
+function selectSection(section, restart = false) {
+    stopAutoplay();
+    activeSection = section;
+    const { cards, countLabel, search } = sections[section];
+    const nextIndex = restart ? 0 : nextSectionIndex(section);
+    sectionCountLabel.textContent = countLabel;
+    totalPhrasesCount.textContent = cards.length;
+    searchInput.value = '';
+    searchInput.placeholder = search;
+    setStarredOnly(false);
+    categorySelect.replaceChildren(new Option('Todas las categorías', 'all'));
+    const categories = new Set(cards.map(card => card.category).filter(Boolean));
+    categories.forEach(category => categorySelect.add(new Option(category, category)));
+    categoryFilter.hidden = categories.size === 0;
+    revealBtn.textContent = section === 'questions' ? 'Mostrar traducción y respuesta' : 'Mostrar traducción';
+    autoplayDescription.textContent = section === 'questions'
+        ? 'Reproduce la pregunta, la respuesta y sus traducciones'
+        : 'Reproduce el inglés y, si está disponible, la traducción';
+    updateStarredCount();
+    filterPhrases(nextIndex);
+}
+
+function progressStorageFailed() {
+    progressNote.textContent = 'El navegador no permite guardar el avance entre visitas. Se conserva mientras esta página siga abierta.';
+}
+
+function nextSectionIndex(section) {
+    let lastId = sectionPositions.get(section);
+    try {
+        const saved = JSON.parse(localStorage.getItem('englishapp_progress_' + section));
+        if (isCardId(saved)) lastId = saved;
+    } catch {
+        progressStorageFailed();
+    }
+    const cards = sections[section].cards;
+    const lastIndex = cards.findIndex(card => card.id === lastId);
+    return (lastIndex + 1) % cards.length;
+}
+
+function saveSectionPosition(card) {
+    sectionPositions.set(activeSection, card.id);
+    try {
+        localStorage.setItem('englishapp_progress_' + activeSection, JSON.stringify(card.id));
+    } catch {
+        progressStorageFailed();
+    }
+}
+
+function isCardId(value) {
+    return (Number.isSafeInteger(value) && value > 0) || (typeof value === 'string' && value.length > 0);
+}
+
+function loadSpeechSettings() {
+    try {
+        const settings = JSON.parse(localStorage.getItem(speechSettingsKey));
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return;
+        if (typeof settings.english === 'string') preferredEnglish = settings.english;
+        if (typeof settings.spanish === 'string') preferredSpanish = settings.spanish;
+        for (const { key, input, label, suffix } of speechRanges) {
+            const value = settings[key];
+            if (Number.isFinite(value) && value >= Number(input.min) && value <= Number(input.max)) {
+                input.value = String(value);
+            }
+            label.textContent = `${Number(input.value).toFixed(1)}${suffix}`;
+        }
+    } catch {
+        // Keep the defaults if the saved settings cannot be read.
+    }
+}
+
+function saveSpeechSettings() {
+    const settings = { english: preferredEnglish, spanish: preferredSpanish };
+    for (const { key, input } of speechRanges) settings[key] = Number(input.value);
+    try {
+        localStorage.setItem(speechSettingsKey, JSON.stringify(settings));
+        speechSettingsStatus.hidden = true;
+    } catch {
+        speechSettingsStatus.hidden = false;
+    }
+}
+
+function voiceLanguage(voice) {
+    return voice.lang.replaceAll('_', '-').toLowerCase();
+}
+
+function populateVoiceSelect(select, voices, preferred, automaticLabel) {
+    select.replaceChildren(new Option(automaticLabel, 'auto'));
+    for (const voice of voices) {
+        select.add(new Option(`${voice.name} (${voice.lang})`, voice.voiceURI));
+    }
+    select.value = voices.some(voice => voice.voiceURI === preferred) ? preferred : 'auto';
+    select.disabled = voices.length === 0;
+}
+
+function showVoiceStatus(message) {
+    voiceStatus.textContent = message;
+    voiceStatus.hidden = !message;
+}
+
+function initVoices() {
+    const voices = speech.getVoices();
+    englishVoices = voices.filter(voice => voiceLanguage(voice).split('-')[0] === 'en');
+    spanishVoices = voices.filter(voice => voiceLanguage(voice).split('-')[0] === 'es');
+    populateVoiceSelect(voiceSelect, englishVoices, preferredEnglish, 'Selección Automática (US/UK)');
+    populateVoiceSelect(spanishVoiceSelect, spanishVoices, preferredSpanish, 'Selección Automática (ES)');
+    showVoiceAvailability();
+}
+
+function showVoiceAvailability() {
+    if (!englishVoices.length && !spanishVoices.length) {
+        showVoiceStatus('El navegador aún no indica voces disponibles. Si no oyes la pronunciación, revisa las voces del dispositivo.');
+    } else if (!englishVoices.length || !spanishVoices.length) {
+        const language = englishVoices.length ? 'español' : 'inglés';
+        showVoiceStatus(`El navegador no indica voces en ${language}. Revisa las voces del dispositivo si falla la pronunciación.`);
+    } else {
+        showVoiceStatus('');
+    }
+}
+
+function selectVoice(voices, preferred, primary, secondary, names) {
+    const primaryVoices = voices.filter(voice => voiceLanguage(voice) === primary);
+    return (preferred !== 'auto' && voices.find(voice => voice.voiceURI === preferred))
+        || primaryVoices.find(voice => voice.name.includes(names[0]))
+        || primaryVoices.find(voice => voice.name.includes(names[1]))
+        || primaryVoices[0]
+        || voices.find(voice => voiceLanguage(voice) === secondary)
+        || voices[0];
+}
+
+function normalizeSearch(text) {
+    return text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+
+function filterPhrases(startIndex = 0) {
+    if (isAutoplayRunning) stopAutoplay();
+    const searchQuery = normalizeSearch(searchInput.value.trim());
+    const category = categorySelect.value;
+    currentPhrasesList = sections[activeSection].cards.filter(card =>
+        (category === 'all' || card.category === category)
+        && (!starredOnly || starredPhrases.has(card.id))
+        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish]
+            .some(text => text && normalizeSearch(text).includes(searchQuery)))
+    );
+    currentIndex = Number.isInteger(startIndex) ? startIndex : 0;
+    updateDisplay();
+}
+
+function updateDisplay() {
+    const card = currentPhrasesList[currentIndex];
+    const index = card ? currentIndex + 1 : 0;
+    cardIndexLabel.textContent = `${sections[activeSection].itemLabel} ${index} / ${currentPhrasesList.length}`;
+    cardCategoryLabel.textContent = card?.category ?? '';
+    cardCategoryLabel.hidden = !card?.category;
+    englishText.textContent = card?.english ?? 'Ninguna ficha coincide con los filtros';
+    englishText.lang = card ? 'en' : 'es';
+    sectionProgress.textContent = card
+        ? `${sections[activeSection].itemLabel} ${sections[activeSection].cards.indexOf(card) + 1} de ${sections[activeSection].cards.length}`
+        : 'Sin fichas para estos filtros';
+    if (card) saveSectionPosition(card);
+
+    const isStarred = Boolean(card && starredPhrases.has(card.id));
+    starBtn.innerHTML = isStarred
+        ? '<i class="fa-solid fa-star text-amber-400"></i>'
+        : '<i class="fa-regular fa-star text-slate-300"></i>';
+    starBtn.setAttribute('aria-pressed', String(isStarred));
+    starBtn.setAttribute('aria-label', isStarred ? 'Quitar de favoritas' : 'Marcar como favorita');
+    for (const button of [starBtn, prevBtn, nextBtn, shuffleBtn]) {
+        button.disabled = !card;
+    }
+    playEnBtn.disabled = !speech || !card;
+    playEsBtn.disabled = !speech || !card?.spanish;
+    playAnswerBtn.disabled = !speech;
+    autoplayToggle.disabled = !speech || !card;
+    spanishCard.hidden = !card;
+    questionAnswer.hidden = true;
+    spanishText.textContent = card?.spanish ? '' : 'Traducción pendiente';
+    revealBtn.hidden = !card?.spanish;
+}
+
+function showSpanish() {
+    const card = currentPhrasesList[currentIndex];
+    if (!card?.spanish) return;
+    spanishText.textContent = card.spanish;
+    revealBtn.hidden = true;
+    if (card.answerEnglish) {
+        answerEnglish.textContent = card.answerEnglish;
+        answerSpanish.textContent = card.answerSpanish;
+        questionAnswer.hidden = false;
+    }
+}
+
+function toggleStar() {
+    if (currentPhrasesList.length === 0) return;
+    const p = currentPhrasesList[currentIndex];
+    if (starredPhrases.has(p.id)) {
+        starredPhrases.delete(p.id);
+    } else {
+        starredPhrases.add(p.id);
+    }
+    try {
+        localStorage.setItem('starred_phrases', JSON.stringify([...starredPhrases]));
+        favoritesStatus.hidden = true;
+    } catch {
+        favoritesStatus.hidden = false;
+    }
+
+    updateStarredCount();
+    if (starredOnly && !starredPhrases.has(p.id)) {
+        filterPhrases();
+    } else {
+        updateDisplay();
+    }
+}
+
+function updateStarredCount() {
+    starredPhrasesCount.textContent = sections[activeSection].cards
+        .filter(card => starredPhrases.has(card.id)).length;
+}
+
+// Speech engine speak wrapper
+function speakText(text, isSpanish = false, onFinish) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = parseFloat(speedRange.value);
+
+    const voice = isSpanish
+        ? selectVoice(spanishVoices, preferredSpanish, 'es-es', '', ['Helena', 'Sabina'])
+        : selectVoice(englishVoices, preferredEnglish, 'en-us', 'en-gb', ['Zira', 'David']);
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice ? voice.lang.replaceAll('_', '-') : (isSpanish ? 'es-ES' : 'en-US');
+    utterance.onstart = showVoiceAvailability;
+    utterance.onend = onFinish ?? null;
+    utterance.onerror = event => {
+        if (event.error === 'canceled' || event.error === 'interrupted') return;
+        showVoiceStatus('No se pudo reproducir la pronunciación. Revisa las voces del dispositivo y vuelve a intentarlo.');
+        if (isAutoplayRunning) stopAutoplay();
+    };
+    speech.speak(utterance);
+}
+
+// Autoplay Cycle Logic
+function startAutoplay() {
+    if (!speech || currentPhrasesList.length === 0) return;
+    speech.cancel();
+    isAutoplayRunning = true;
+    window.dispatchEvent(new CustomEvent('usage-activity-change', { detail: true }));
+    autoplayToggle.textContent = "Detener";
+    autoplayToggle.classList.replace('bg-slate-100', 'bg-red-500');
+    autoplayToggle.classList.replace('text-slate-700', 'text-white');
+    autoplayToggle.classList.replace('border-slate-200', 'border-red-600');
+    autoplaySettings.classList.remove('hidden');
+
+    runAutoplayStep();
+}
+
+function stopAutoplay() {
+    isAutoplayRunning = false;
+    window.dispatchEvent(new CustomEvent('usage-activity-change', { detail: false }));
+    autoplayRun++;
+    clearTimeout(autoplayTimeout);
+    autoplayTimeout = null;
+    speech?.cancel();
+    playEnBtn.classList.remove('ring-4', 'ring-indigo-300');
+    playEsBtn.classList.remove('ring-4', 'ring-indigo-100');
+    autoplayToggle.textContent = "Activar";
+    autoplayToggle.classList.replace('bg-red-500', 'bg-slate-100');
+    autoplayToggle.classList.replace('text-white', 'text-slate-700');
+    autoplayToggle.classList.replace('border-red-600', 'border-slate-200');
+    autoplaySettings.classList.add('hidden');
+}
+
+function runAutoplayStep() {
+    const card = currentPhrasesList[currentIndex];
+    const run = autoplayRun;
+    const nextCard = () => {
+        if (run !== autoplayRun) return;
+        playEsBtn.classList.remove('ring-4', 'ring-indigo-100');
+        autoplayTimeout = setTimeout(() => {
+            currentIndex = (currentIndex + 1) % currentPhrasesList.length;
+            updateDisplay();
+            runAutoplayStep();
+        }, Number(delayEsRange.value) * 1000);
+    };
+    const playSpanish = () => {
+        if (run !== autoplayRun) return;
+        playEsBtn.classList.add('ring-4', 'ring-indigo-100');
+        speakText(spanishAudio(card), true, nextCard);
+    };
+
+    playEnBtn.classList.add('ring-4', 'ring-indigo-300');
+    speakText(card.english, false, () => {
+        if (run !== autoplayRun) return;
+        playEnBtn.classList.remove('ring-4', 'ring-indigo-300');
+        if (!card.spanish) {
+            nextCard();
+            return;
+        }
+        autoplayTimeout = setTimeout(() => {
+            showSpanish();
+            if (card.answerEnglish) {
+                speakText(card.answerEnglish, false, playSpanish);
+            } else {
+                playSpanish();
+            }
+        }, Number(delayEnRange.value) * 1000);
+    });
+}
+
+function spanishAudio(card) {
+    return card.answerSpanish ? `${card.spanish} ${card.answerSpanish}` : card.spanish;
+}
+
+function playCurrentEnglish() {
+    const card = currentPhrasesList[currentIndex];
+    if (!speech || !card) return;
+    stopAutoplay();
+    speakText(card.english);
+}
+
+// Event Listeners
+sectionButtons.forEach((button, section) => {
+    button.addEventListener('click', () => {
+        history.pushState({ exercise: section }, '');
+        showExercise(section);
+    });
+});
+backToExercises.addEventListener('click', () => history.back());
+window.addEventListener('popstate', event => {
+    const section = event.state?.exercise;
+    if (sectionButtons.has(section)) showExercise(section);
+    else showExerciseMenu();
+});
+searchInput.addEventListener('input', filterPhrases);
+categorySelect.addEventListener('change', filterPhrases);
+
+function setStarredOnly(enabled) {
+    starredOnly = enabled;
+    if (starredOnly) {
+        starredOnlyBadge.textContent = "ON";
+        starredOnlyBadge.classList.replace('bg-slate-200', 'bg-amber-400');
+        starredOnlyBadge.classList.replace('text-slate-600', 'text-white');
+    } else {
+        starredOnlyBadge.textContent = "OFF";
+        starredOnlyBadge.classList.replace('bg-amber-400', 'bg-slate-200');
+        starredOnlyBadge.classList.replace('text-white', 'text-slate-600');
+    }
+}
+
+restartSection.addEventListener('click', () => selectSection(activeSection, true));
+
+toggleStarredFilter.addEventListener('click', () => {
+    setStarredOnly(!starredOnly);
+    filterPhrases();
+});
+
+voiceSelect.addEventListener('change', () => {
+    preferredEnglish = voiceSelect.value;
+    saveSpeechSettings();
+});
+spanishVoiceSelect.addEventListener('change', () => {
+    preferredSpanish = spanishVoiceSelect.value;
+    saveSpeechSettings();
+});
+for (const { input, label, suffix } of speechRanges) {
+    input.addEventListener('input', () => {
+        label.textContent = `${Number(input.value).toFixed(1)}${suffix}`;
+    });
+    input.addEventListener('change', saveSpeechSettings);
+}
+
+starBtn.addEventListener('click', toggleStar);
+
+englishCard.addEventListener('click', playCurrentEnglish);
+playEnBtn.addEventListener('click', playCurrentEnglish);
+
+playEsBtn.addEventListener('click', () => {
+    const card = currentPhrasesList[currentIndex];
+    if (!speech || !card?.spanish) return;
+    stopAutoplay();
+    showSpanish();
+    speakText(spanishAudio(card), true);
+});
+
+playAnswerBtn.addEventListener('click', () => {
+    const card = currentPhrasesList[currentIndex];
+    if (!speech || !card?.answerEnglish) return;
+    stopAutoplay();
+    speakText(card.answerEnglish);
+});
+
+revealBtn.addEventListener('click', showSpanish);
+spanishText.addEventListener('click', showSpanish);
+
+// Previous Phrase
+prevBtn.addEventListener('click', () => {
+    if (isAutoplayRunning) stopAutoplay();
+    if (currentPhrasesList.length === 0) return;
+    if (currentIndex > 0) {
+        currentIndex--;
+    } else {
+        currentIndex = currentPhrasesList.length - 1;
+    }
+    updateDisplay();
+});
+
+// Next Phrase
+nextBtn.addEventListener('click', () => {
+    if (isAutoplayRunning) stopAutoplay();
+    if (currentPhrasesList.length === 0) return;
+    if (currentIndex < currentPhrasesList.length - 1) {
+        currentIndex++;
+    } else {
+        currentIndex = 0;
+    }
+    updateDisplay();
+});
+
+// Shuffle List
+shuffleBtn.addEventListener('click', () => {
+    if (isAutoplayRunning) stopAutoplay();
+    if (currentPhrasesList.length === 0) return;
+    // Fisher-Yates Shuffle
+    for (let i = currentPhrasesList.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentPhrasesList[i], currentPhrasesList[j]] = [currentPhrasesList[j], currentPhrasesList[i]];
+    }
+    currentIndex = 0;
+    updateDisplay();
+});
+
+// Autoplay Toggle Event
+autoplayToggle.addEventListener('click', () => {
+    if (isAutoplayRunning) {
+        stopAutoplay();
+    } else {
+        startAutoplay();
+    }
+});
+
