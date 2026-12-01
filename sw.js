@@ -1,6 +1,6 @@
 // Increment the version whenever a cached file changes.
 const CACHE_PREFIX = 'connect-english-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const APP_FILES = [
     './',
     './index.html',
@@ -49,9 +49,10 @@ self.addEventListener('fetch', event => {
         const appNavigation = request.mode === 'navigate'
             && (url.pathname === new URL('./', self.registration.scope).pathname
                 || url.pathname === new URL('./index.html', self.registration.scope).pathname);
+        // The CDN varies images by Accept. The precached PNG works for every client.
         const cached = appNavigation
-            ? await cache.match(new URL('./index.html', self.registration.scope))
-            : await cache.match(request, { ignoreSearch: true });
+            ? await cache.match(new URL('./index.html', self.registration.scope), { ignoreVary: true })
+            : await cache.match(request, { ignoreSearch: true, ignoreVary: true });
         return cached ?? fetch(request);
     })());
 });

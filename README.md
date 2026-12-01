@@ -72,6 +72,8 @@ El navegador carga `manual-data.js` directamente y no necesita el Excel.
 
 ## Instalación en el móvil
 
+Dirección pública de la aplicación: https://englishapp-i6jf.onrender.com/
+
 Abre la dirección HTTPS publicada y espera al mensaje «Fichas disponibles sin conexión».
 En Android, pulsa **Instalar aplicación** o utiliza la opción de instalación de Chrome.
 En iPhone, abre Safari y selecciona **Compartir → Añadir a pantalla de inicio**.
