@@ -1,8 +1,11 @@
 {
   "name": "connect-english",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "build": "node build.cjs",
+    "release": "node release.cjs",
+    "version": "node build.cjs",
     "build:css": "tailwindcss -i styles/tailwind.css -o assets/app.css --content index.html,app.js,pwa.js --minify"
   },
   "devDependencies": {

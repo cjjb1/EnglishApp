@@ -53,7 +53,7 @@ El Blueprint `render.yaml` configura `npm run build` como comando de compilació
 manualmente en [Render Dashboard](https://dashboard.render.com/), aplica esos ajustes
 al servicio existente antes de desplegar.
 
-`npm run build` copia solo los archivos de la PWA a `dist`. El Excel, los scripts
+`npm run build` prepara los archivos de la PWA en `dist`. El Excel, los scripts
 auxiliares y los MP3 quedan en el repositorio.
 
 ---
@@ -94,13 +94,42 @@ El registro del service worker requiere HTTPS o localhost.
 
 ## Publicar una actualización
 
+La versión de Connect English sigue el formato `MAJOR.MINOR.PATCH` y parte de
+`v1.0.0`. La compilación lee `package.json` y añade la versión junto al copyright
+del pie de página. Para verla en local, sirve el directorio `dist`.
+
 Si cambias clases de estilo en el HTML o JavaScript, ejecuta `npm ci` y
 `npm run build:css`, y guarda también el archivo generado `assets/app.css`.
 Render sirve los archivos ya compilados del repositorio.
 
-Incrementa la versión de `CACHE_NAME` en `sw.js` siempre que cambie un archivo
-incluido en su caché. Los usuarios verán **Actualizar aplicación** cuando la nueva
-versión esté descargada. Al pulsarlo se recarga la app y se conservan los datos locales.
+1. Integra los cambios en `main` y guarda en commits los archivos que quieras publicar.
+   Si GitHub agrupa los commits al fusionar, usa el tipo correspondiente en el
+   título del commit resultante.
+2. Ejecuta `npm run release -- --dry-run` para previsualizar la próxima versión.
+   El comando revisa los cambios de la app desde la etiqueta actual y aplica el
+   incremento más alto que corresponda.
+
+   | Cambio | Incremento |
+   | --- | --- |
+   | Un commit con `!` en el encabezado (p. ej. `feat!:`) o con `BREAKING CHANGE:` en el mensaje | Mayor |
+   | Una funcionalidad con `feat:` o `feat(ámbito):` | Menor |
+   | Correcciones con `fix:` y otros cambios que afecten a la app publicada | Parche |
+   | Solo documentación, MP3 o scripts auxiliares | Sin nueva versión |
+
+3. Ejecuta `npm run release`. El comando actualiza `package.json` y
+   `package-lock.json`, genera `dist`, crea el commit `chore(release): vX.Y.Z`
+   y añade la etiqueta Git correspondiente.
+4. Publica el commit y su etiqueta juntos, sustituyendo `vX.Y.Z` por la etiqueta
+   que imprimió el comando. Render construye la app a partir de `main`.
+
+   ```bash
+   git push --atomic origin main tag vX.Y.Z
+   ```
+
+La compilación genera la clave de la caché sin conexión a partir de la versión
+y del contenido publicado. Los usuarios verán **Actualizar aplicación** cuando
+la nueva compilación esté descargada. Al pulsarlo se recarga la app con la versión
+nueva y se conservan los favoritos, el tiempo acumulado y el avance.
 
 ---
 
