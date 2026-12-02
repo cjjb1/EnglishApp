@@ -95,8 +95,8 @@ El registro del service worker requiere HTTPS o localhost.
 ## Publicar una actualización
 
 La versión de Connect English sigue el formato `MAJOR.MINOR.PATCH` y parte de
-`v1.0.0`. La compilación lee `package.json` y añade la versión junto al copyright
-del pie de página. Para verla en local, sirve el directorio `dist`.
+`v1.0.0`. La compilación lee `package.json` y añade la versión al final del pie
+de página. Para verla en local, sirve el directorio `dist`.
 
 Si cambias clases de estilo en el HTML o JavaScript, ejecuta `npm ci` y
 `npm run build:css`, y guarda también el archivo generado `assets/app.css`.
