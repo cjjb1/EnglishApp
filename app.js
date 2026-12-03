@@ -21,6 +21,13 @@ const connectorOnly = document.getElementById('connector-only');
 const connectorWithPhrases = document.getElementById('connector-with-phrases');
 const sectionButtons = new Map(Array.from(exerciseMenu.querySelectorAll('[data-section]'),
     button => [button.dataset.section, button]));
+const homeProgressButton = document.getElementById('home-progress');
+const homeCoursesButton = document.getElementById('home-courses');
+const courseProgress = document.getElementById('course-progress');
+const courseCount = document.getElementById('course-count');
+const coursePercentage = document.getElementById('course-percentage');
+const homeSectionsTitle = document.getElementById('home-sections-title');
+const homeProgressNote = document.getElementById('home-progress-note');
 const homeTitle = document.title;
 const sectionProgress = document.getElementById('section-progress');
 const progressNote = document.getElementById('progress-note');
@@ -94,6 +101,14 @@ let isAutoplayRunning = false;
 let autoplayTimeout = null;
 let autoplayRun = 0;
 const sectionPositions = new Map();
+const positionPrefix = 'englishapp_progress_';
+const visitPrefix = 'englishapp_seen_';
+const visitedCards = new Set();
+const courseCards = new Map();
+const courseTotals = new Map();
+const courseStats = new Map();
+const courseNumber = new Intl.NumberFormat('es-ES');
+const coursePercent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, style: 'percent' });
 
 const speechSettingsKey = 'englishapp_speech_settings';
 const speechRanges = [
@@ -118,8 +133,10 @@ window.addEventListener('DOMContentLoaded', () => {
         favoritesStatus.hidden = false;
     }
     loadSpeechSettings();
+    initCourseProgress();
     const section = history.state?.exercise;
     if (sectionButtons.has(section)) showExercise(section, history.state.verb, history.state.mode);
+    else showHomeTab(history.state?.home);
 
     // Load voices
     if (speech) {
@@ -166,7 +183,7 @@ function showExercise(section, verb = null, mode = null) {
         return;
     }
 
-    let title = sectionButtons.get(section).querySelector('span').textContent;
+    let title = sectionButtons.get(section).querySelector('.course-name').textContent;
     if (section === 'shortcuts') {
         sections.shortcuts.cards = expressionPracticeCards(
             SHORTCUTS_DATA.filter(card => card.category === activeShortcutVerb), activeShortcutMode === 'phrases');
@@ -210,8 +227,117 @@ function showExerciseMenu() {
     shortcutModeMenu.hidden = true;
     connectorModeMenu.hidden = true;
     exerciseMenu.hidden = false;
+    showHomeTab(history.state?.home);
     previousButton?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+}
+
+function showHomeTab(tab) {
+    const showCourses = tab === 'courses';
+    homeProgressButton.setAttribute('aria-pressed', String(!showCourses));
+    homeCoursesButton.setAttribute('aria-pressed', String(showCourses));
+    courseProgress.hidden = showCourses;
+    homeSectionsTitle.textContent = showCourses ? 'Cursos disponibles' : 'Ejercicios por sección';
+    renderCourseProgress();
+}
+
+function visitKey(section, id) {
+    return visitPrefix + section + ':' + id;
+}
+
+function initCourseProgress() {
+    // Both expression modes share the expression itself. Example sentences are separate practices.
+    const practiceGroups = [];
+    for (const [section, { cards }] of Object.entries(sections)) {
+        if (section === 'shortcuts' || section === 'connectors') continue;
+        practiceGroups.push({ section, key: section, cards });
+    }
+    for (const verb of Object.keys(SHORTCUT_GROUPS)) {
+        const cards = expressionPracticeCards(SHORTCUTS_DATA.filter(card => card.category === verb), true);
+        const key = 'shortcuts_' + verb.toLowerCase();
+        practiceGroups.push(
+            { section: 'shortcuts', key: key + '_phrases', cards },
+            { section: 'shortcuts', key: key + '_shortcuts', cards: cards.filter(card => card.practiceType === 'shortcut') },
+        );
+    }
+    const connectorCards = expressionPracticeCards(CONNECTORS_DATA, true);
+    practiceGroups.push(
+        { section: 'connectors', key: 'connectors_phrases', cards: connectorCards },
+        { section: 'connectors', key: 'connectors_connectors', cards: connectorCards.filter(card => card.practiceType === 'connector') },
+    );
+    for (const { section, cards } of practiceGroups) {
+        for (const { id } of cards) courseCards.set(visitKey(section, id), section);
+    }
+    for (const section of courseCards.values()) {
+        courseTotals.set(section, (courseTotals.get(section) ?? 0) + 1);
+    }
+    for (const [section, button] of sectionButtons) {
+        const bar = document.createElement('progress');
+        bar.max = courseTotals.get(section);
+        bar.setAttribute('aria-hidden', 'true');
+        const stats = document.createElement('span');
+        stats.className = 'course-card-stats';
+        const count = document.createElement('span');
+        const percentage = document.createElement('span');
+        stats.append(count, percentage);
+        button.append(bar, stats);
+        courseStats.set(section, { bar, count, percentage });
+    }
+
+    try {
+        for (let index = 0; index < localStorage.length; index++) {
+            const key = localStorage.key(index);
+            if (courseCards.has(key)) visitedCards.add(key);
+        }
+    } catch {
+        progressStorageFailed();
+    }
+    // Earlier releases recorded only a last position for each practice.
+    for (const { section, key, cards } of practiceGroups) {
+        const id = readSectionPosition(key);
+        if (id !== null && cards.some(card => card.id === id)) recordVisit(section, id);
+    }
+    const legacyShortcut = readSectionPosition('shortcuts');
+    if (SHORTCUTS_DATA.some(card => card.id === legacyShortcut)) recordVisit('shortcuts', legacyShortcut);
+}
+
+function recordVisit(section, id) {
+    const key = visitKey(section, id);
+    if (visitedCards.has(key)) return;
+    visitedCards.add(key);
+    try {
+        localStorage.setItem(key, '1');
+    } catch {
+        progressStorageFailed();
+    }
+}
+
+function progressPercentage(visited, total) {
+    if (!total) return '0%';
+    if (visited && visited / total < 0.001) return '<' + coursePercent.format(0.001);
+    return coursePercent.format(Math.floor(visited / total * 1000) / 1000);
+}
+
+function renderCourseProgress() {
+    const counts = new Map();
+    for (const key of visitedCards) {
+        const section = courseCards.get(key);
+        counts.set(section, (counts.get(section) ?? 0) + 1);
+    }
+    const total = courseCards.size;
+    const visited = visitedCards.size;
+    const percentage = progressPercentage(visited, total);
+    courseCount.textContent = `${courseNumber.format(visited)} de ${courseNumber.format(total)} fichas vistas`;
+    coursePercentage.textContent = percentage;
+    const ring = coursePercentage.parentElement;
+    ring.setAttribute('aria-label', `Progreso general: ${percentage}`);
+    ring.style.setProperty('--course-progress', `${visited / total}turn`);
+    for (const [section, { bar, count, percentage }] of courseStats) {
+        const completed = counts.get(section) ?? 0;
+        bar.value = completed;
+        count.textContent = `${courseNumber.format(completed)} de ${courseNumber.format(bar.max)} vistas`;
+        percentage.textContent = progressPercentage(completed, bar.max);
+    }
 }
 
 function expressionPracticeCards(cards, includePhrases) {
@@ -275,23 +401,28 @@ function selectSection(section, restart = false) {
 }
 
 function progressStorageFailed() {
+    homeProgressNote.hidden = false;
     progressNote.textContent = 'El navegador no permite guardar el avance entre visitas. Se conserva mientras esta página siga abierta.';
+}
+
+function readSectionPosition(key) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(positionPrefix + key));
+        if (isCardId(saved)) return saved;
+    } catch {
+        progressStorageFailed();
+    }
+    return null;
 }
 
 function nextSectionIndex(section) {
     const key = progressKey(section);
-    let lastId = sectionPositions.get(key);
-    try {
-        const saved = JSON.parse(localStorage.getItem('englishapp_progress_' + key));
-        if (isCardId(saved)) lastId = saved;
-        if (section === 'shortcuts' && saved === null && !lastId) {
-            const legacy = JSON.parse(localStorage.getItem('englishapp_progress_shortcuts'));
-            if (SHORTCUTS_DATA.some(card => card.id === legacy && card.category === activeShortcutVerb)) {
-                lastId = activeShortcutMode === 'shortcuts' ? legacy + ':shortcut' : legacy;
-            }
+    let lastId = readSectionPosition(key) ?? sectionPositions.get(key) ?? null;
+    if (section === 'shortcuts' && lastId === null) {
+        const legacy = readSectionPosition('shortcuts');
+        if (SHORTCUTS_DATA.some(card => card.id === legacy && card.category === activeShortcutVerb)) {
+            lastId = activeShortcutMode === 'shortcuts' ? legacy + ':shortcut' : legacy;
         }
-    } catch {
-        progressStorageFailed();
     }
     const cards = sections[section].cards;
     const lastIndex = cards.findIndex(card => card.id === lastId);
@@ -302,10 +433,11 @@ function saveSectionPosition(card) {
     const key = progressKey(activeSection);
     sectionPositions.set(key, card.id);
     try {
-        localStorage.setItem('englishapp_progress_' + key, JSON.stringify(card.id));
+        localStorage.setItem(positionPrefix + key, JSON.stringify(card.id));
     } catch {
         progressStorageFailed();
     }
+    recordVisit(activeSection, card.id);
 }
 
 function isCardId(value) {
@@ -598,6 +730,25 @@ function playCurrentEnglish() {
 }
 
 // Event Listeners
+for (const [button, tab] of [[homeProgressButton, 'progress'], [homeCoursesButton, 'courses']]) {
+    button.addEventListener('click', () => {
+        history.replaceState({ home: tab }, '');
+        showHomeTab(tab);
+    });
+}
+window.addEventListener('storage', event => {
+    if (event.storageArea !== localStorage) return;
+    if (event.key === null) {
+        visitedCards.clear();
+        sectionPositions.clear();
+    } else if (courseCards.has(event.key)) {
+        if (event.newValue === null) visitedCards.delete(event.key);
+        else visitedCards.add(event.key);
+    } else {
+        return;
+    }
+    if (!exerciseMenu.hidden) renderCourseProgress();
+});
 for (const verb of Object.keys(SHORTCUT_GROUPS)) {
     const button = document.createElement('button');
     button.type = 'button';

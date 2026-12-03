@@ -1,7 +1,7 @@
 (() => {
-    const sessionDisplay = document.getElementById('usage-session');
-    const totalDisplay = document.getElementById('usage-total');
-    const note = document.getElementById('usage-note');
+    const sessionDisplays = document.querySelectorAll('[data-usage-session]');
+    const totalDisplays = document.querySelectorAll('[data-usage-total]');
+    const notes = document.querySelectorAll('[data-usage-note]');
     const legacyPrefix = 'englishapp_usage_session_';
     const saveInterval = 15_000;
     let database;
@@ -29,10 +29,12 @@
     }
 
     function render() {
-        sessionDisplay.textContent = formatTime(sessionMilliseconds);
-        totalDisplay.textContent = formatTime(
+        const session = formatTime(sessionMilliseconds);
+        const total = formatTime(
             savedTotalMilliseconds + sessionMilliseconds - savedSessionMilliseconds
         );
+        for (const display of sessionDisplays) display.textContent = session;
+        for (const display of totalDisplays) display.textContent = total;
     }
 
     function storageFailed() {
@@ -40,7 +42,9 @@
         channel = undefined;
         database?.close();
         database = undefined;
-        note.textContent = 'El navegador no permite guardar el tiempo. El tiempo sin guardar se conserva mientras esta página siga abierta.';
+        for (const note of notes) {
+            note.textContent = 'El navegador no permite guardar el tiempo. El tiempo sin guardar se conserva mientras esta página siga abierta.';
+        }
     }
 
     function readLegacySessions(keys, scanAll) {

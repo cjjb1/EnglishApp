@@ -19,7 +19,7 @@
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col pb-8">
 
     <!-- Header -->
-    <header class="bg-indigo-600 text-white shadow-md py-4 px-4 sticky top-0 z-40">
+    <header class="app-header bg-indigo-600 text-white shadow-md py-4 px-4 sticky top-0 z-40">
         <div class="max-w-4xl mx-auto flex flex-wrap gap-3 justify-between items-center">
             <div class="flex items-center space-x-3">
                 <img src="assets/icon-192.png" width="36" height="36" alt="" class="rounded-lg">
@@ -28,45 +28,74 @@
         </div>
     </header>
 
-    <main id="exercise-menu" class="exercise-menu w-full">
-        <h2 class="text-2xl font-extrabold tracking-wide">Ejercicios</h2>
-        <nav class="section-nav" aria-label="Ejercicios">
-            <button type="button" data-section="phrases">
-                <i class="exercise-icon fa-solid fa-comments" aria-hidden="true"></i>
-                <span>Frases</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+    <main id="exercise-menu" class="home w-full">
+        <h2 class="home-title">Inicio</h2>
+        <div class="home-switch" role="group" aria-label="Vista de inicio">
+            <button type="button" id="home-progress" aria-pressed="true" aria-controls="course-progress home-sections">
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i> Progreso
             </button>
-            <button type="button" data-section="vocabulary">
-                <i class="exercise-icon fa-solid fa-book-open" aria-hidden="true"></i>
-                <span>Vocabulario</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+            <button type="button" id="home-courses" aria-pressed="false" aria-controls="home-sections">
+                <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Cursos
             </button>
-            <button type="button" data-section="construction">
-                <i class="exercise-icon fa-solid fa-pen-to-square" aria-hidden="true"></i>
-                <span>Construcción de Frases</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </button>
-            <button type="button" data-section="tenses">
-                <i class="exercise-icon fa-solid fa-clock" aria-hidden="true"></i>
-                <span>Tiempos Verbales</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </button>
-            <button type="button" data-section="questions">
-                <i class="exercise-icon fa-solid fa-layer-group" aria-hidden="true"></i>
-                <span>Preguntas y Respuestas</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </button>
-            <button type="button" data-section="shortcuts">
-                <i class="exercise-icon fa-solid fa-bolt" aria-hidden="true"></i>
-                <span>Atajos</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </button>
-            <button type="button" data-section="connectors">
-                <i class="exercise-icon fa-solid fa-link" aria-hidden="true"></i>
-                <span>Conectores</span>
-                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
-            </button>
-        </nav>
+        </div>
+
+        <section id="course-progress" class="course-progress" aria-labelledby="course-progress-title">
+            <div class="course-overview">
+                <div>
+                    <h3 id="course-progress-title">Progreso de tu curso</h3>
+                    <p id="course-count">0 fichas vistas</p>
+                </div>
+                <div class="course-ring" role="img" aria-label="Progreso general: 0%">
+                    <span id="course-percentage" aria-hidden="true">0%</span>
+                </div>
+            </div>
+            <dl class="course-times">
+                <div>
+                    <dt><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> Esta sesión</dt>
+                    <dd><time data-usage-session>00:00:00</time></dd>
+                </div>
+                <div>
+                    <dt><i class="fa-solid fa-clock" aria-hidden="true"></i> Total acumulado</dt>
+                    <dd><time data-usage-total>00:00:00</time></dd>
+                </div>
+            </dl>
+            <p data-usage-note class="home-note">Cuenta con la app visible o la reproducción continua activa.</p>
+        </section>
+
+        <section id="home-sections" class="home-sections" aria-labelledby="home-sections-title">
+            <h3 id="home-sections-title">Ejercicios por sección</h3>
+            <p id="home-progress-note" class="home-note" role="status" hidden>El avance nuevo se conserva mientras esta página siga abierta.</p>
+            <nav class="course-grid" aria-labelledby="home-sections-title">
+                <button type="button" data-section="phrases">
+                    <i class="exercise-icon fa-solid fa-comments" aria-hidden="true"></i>
+                    <span class="course-name">Frases</span>
+                </button>
+                <button type="button" data-section="vocabulary">
+                    <i class="exercise-icon fa-solid fa-book-open" aria-hidden="true"></i>
+                    <span class="course-name">Vocabulario</span>
+                </button>
+                <button type="button" data-section="construction">
+                    <i class="exercise-icon fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                    <span class="course-name">Construcción de Frases</span>
+                </button>
+                <button type="button" data-section="tenses">
+                    <i class="exercise-icon fa-solid fa-clock" aria-hidden="true"></i>
+                    <span class="course-name">Tiempos Verbales</span>
+                </button>
+                <button type="button" data-section="questions">
+                    <i class="exercise-icon fa-solid fa-layer-group" aria-hidden="true"></i>
+                    <span class="course-name">Preguntas y Respuestas</span>
+                </button>
+                <button type="button" data-section="shortcuts">
+                    <i class="exercise-icon fa-solid fa-bolt" aria-hidden="true"></i>
+                    <span class="course-name">Atajos</span>
+                </button>
+                <button type="button" data-section="connectors">
+                    <i class="exercise-icon fa-solid fa-link" aria-hidden="true"></i>
+                    <span class="course-name">Conectores</span>
+                </button>
+            </nav>
+        </section>
     </main>
 
     <main id="shortcut-verb-menu" hidden class="exercise-menu w-full">
@@ -141,14 +170,14 @@
         <div class="flex flex-wrap gap-2 text-sm font-medium text-white">
             <span class="bg-indigo-700 px-3 py-1 rounded-full shadow-inner">
                 <i class="fa-solid fa-stopwatch mr-1.5 text-amber-300" aria-hidden="true"></i>
-                Esta sesión <time id="usage-session" class="font-semibold tabular-nums">00:00:00</time>
+                Esta sesión <time data-usage-session class="font-semibold tabular-nums">00:00:00</time>
             </span>
             <span class="bg-indigo-700 px-3 py-1 rounded-full shadow-inner">
                 <i class="fa-solid fa-clock mr-1.5 text-amber-300" aria-hidden="true"></i>
-                Total acumulado <time id="usage-total" class="font-semibold tabular-nums">00:00:00</time>
+                Total acumulado <time data-usage-total class="font-semibold tabular-nums">00:00:00</time>
             </span>
         </div>
-        <p id="usage-note" class="mt-2 text-xs text-slate-500">Cuenta con la app visible o la reproducción continua activa. El total se guarda en este navegador.</p>
+        <p data-usage-note class="mt-2 text-xs text-slate-500">Cuenta con la app visible o la reproducción continua activa. El total se guarda en este navegador.</p>
     </section>
 
     <!-- Main Container -->
