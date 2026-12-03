@@ -77,3 +77,19 @@
 .back-to-exercises:hover {
     background: #e0e7ff;
 }
+.verb-buttons button {
+    min-height: 3.25rem;
+    padding: .75rem;
+    border: 1px solid #c7d2fe;
+    border-radius: .875rem;
+    background: white;
+    color: #3730a3;
+    font-weight: 700;
+}
+.verb-buttons button:hover {
+    background: #eef2ff;
+}
+.verb-buttons button:focus-visible {
+    outline: 2px solid #4338ca;
+    outline-offset: 3px;
+}

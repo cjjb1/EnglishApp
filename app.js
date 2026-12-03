@@ -7,6 +7,14 @@ const exerciseMenu = document.getElementById('exercise-menu');
 const studyView = document.getElementById('study-view');
 const studyTitle = document.getElementById('study-title');
 const backToExercises = document.getElementById('back-to-exercises');
+const backToExercisesLabel = document.getElementById('back-to-exercises-label');
+const shortcutVerbMenu = document.getElementById('shortcut-verb-menu');
+const shortcutModeMenu = document.getElementById('shortcut-mode-menu');
+const shortcutVerbs = document.getElementById('shortcut-verbs');
+const shortcutVerbsTitle = document.getElementById('shortcut-verbs-title');
+const shortcutModeTitle = document.getElementById('shortcut-mode-title');
+const shortcutOnly = document.getElementById('shortcut-only');
+const shortcutWithPhrases = document.getElementById('shortcut-with-phrases');
 const sectionButtons = new Map(Array.from(exerciseMenu.querySelectorAll('[data-section]'),
     button => [button.dataset.section, button]));
 const homeTitle = document.title;
@@ -70,6 +78,8 @@ const sections = {
 };
 const speech = window.speechSynthesis;
 let activeSection = null;
+let activeShortcutVerb = null;
+let activeShortcutMode = null;
 let currentPhrasesList = []; // Active list matching current filters
 let currentIndex = 0;
 let starredPhrases = new Set();
@@ -103,7 +113,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     loadSpeechSettings();
     const section = history.state?.exercise;
-    if (sectionButtons.has(section)) showExercise(section);
+    if (sectionButtons.has(section)) showExercise(section, history.state.verb, history.state.mode);
 
     // Load voices
     if (speech) {
@@ -114,9 +124,45 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-function showExercise(section) {
-    const title = sectionButtons.get(section).querySelector('span').textContent;
+function showExercise(section, verb = null, mode = null) {
+    stopAutoplay();
+    activeSection = section;
+    activeShortcutVerb = section === 'shortcuts' && Object.hasOwn(SHORTCUT_GROUPS, verb) ? verb : null;
+    activeShortcutMode = activeShortcutVerb && ['shortcuts', 'phrases'].includes(mode) ? mode : null;
+    exerciseMenu.hidden = true;
+    studyView.hidden = true;
+    shortcutVerbMenu.hidden = true;
+    shortcutModeMenu.hidden = true;
+
+    if (section === 'shortcuts' && !activeShortcutMode) {
+        document.title = 'Atajos · Connect English';
+        if (activeShortcutVerb) {
+            shortcutModeTitle.textContent = activeShortcutVerb;
+            shortcutOnly.querySelector('span').textContent = 'Atajos de ' + activeShortcutVerb;
+            shortcutWithPhrases.querySelector('span').textContent = 'Frases de atajos de ' + activeShortcutVerb;
+            shortcutModeMenu.hidden = false;
+            shortcutModeTitle.focus({ preventScroll: true });
+        } else {
+            shortcutVerbMenu.hidden = false;
+            shortcutVerbsTitle.focus({ preventScroll: true });
+        }
+        window.scrollTo(0, 0);
+        return;
+    }
+
+    let title = sectionButtons.get(section).querySelector('span').textContent;
+    if (section === 'shortcuts') {
+        sections.shortcuts.cards = shortcutPracticeCards(activeShortcutVerb, activeShortcutMode);
+        title = activeShortcutMode === 'shortcuts'
+            ? 'Atajos de ' + activeShortcutVerb
+            : 'Frases de atajos de ' + activeShortcutVerb;
+        sections.shortcuts.countLabel = activeShortcutMode === 'shortcuts' ? 'Atajos' : 'Prácticas';
+        sections.shortcuts.itemLabel = activeShortcutMode === 'shortcuts' ? 'Atajo' : 'Práctica';
+        sections.shortcuts.search = activeShortcutMode === 'shortcuts'
+            ? 'Buscar atajo o significado…' : 'Buscar atajo, significado o frase…';
+    }
     selectSection(section);
+    backToExercisesLabel.textContent = section === 'shortcuts' ? activeShortcutVerb : 'Ejercicios';
     studyTitle.textContent = title;
     document.title = `${title} · Connect English`;
     exerciseMenu.hidden = true;
@@ -129,11 +175,42 @@ function showExerciseMenu() {
     const previousButton = sectionButtons.get(activeSection);
     stopAutoplay();
     activeSection = null;
+    activeShortcutVerb = null;
+    activeShortcutMode = null;
     document.title = homeTitle;
     studyView.hidden = true;
+    shortcutVerbMenu.hidden = true;
+    shortcutModeMenu.hidden = true;
     exerciseMenu.hidden = false;
     previousButton?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+}
+
+function shortcutPracticeCards(verb, mode) {
+    return SHORTCUTS_DATA.filter(card => card.category === verb).flatMap(card => {
+        const shortcutCard = {
+            ...card,
+            id: card.id + ':shortcut',
+            favoriteId: card.id,
+            english: card.shortcut,
+            spanish: card.meaning,
+            practiceType: 'shortcut',
+        };
+        if (mode === 'shortcuts') return [shortcutCard];
+        shortcutCard.exampleEnglish = card.english;
+        shortcutCard.exampleSpanish = card.spanish;
+        return [shortcutCard, { ...card, practiceType: 'phrase' }];
+    });
+}
+
+function favoriteId(card) {
+    return card.favoriteId ?? card.id;
+}
+
+function progressKey(section) {
+    return section === 'shortcuts'
+        ? `shortcuts_${activeShortcutVerb.toLowerCase()}_${activeShortcutMode}`
+        : section;
 }
 
 function selectSection(section, restart = false) {
@@ -155,7 +232,7 @@ function selectSection(section, restart = false) {
         const label = isShortcuts ? `${category} · ${SHORTCUT_GROUPS[category].entries.length} atajos` : category;
         categorySelect.add(new Option(label, category));
     });
-    categoryFilter.hidden = categories.size === 0;
+    categoryFilter.hidden = isShortcuts || categories.size === 0;
     revealBtn.textContent = section === 'questions' ? 'Mostrar traducción y respuesta' : 'Mostrar traducción';
     answerLabel.textContent = isShortcuts ? 'Atajo de la frase' : 'Respuesta modelo';
     playAnswerBtn.hidden = isShortcuts;
@@ -171,10 +248,17 @@ function progressStorageFailed() {
 }
 
 function nextSectionIndex(section) {
-    let lastId = sectionPositions.get(section);
+    const key = progressKey(section);
+    let lastId = sectionPositions.get(key);
     try {
-        const saved = JSON.parse(localStorage.getItem('englishapp_progress_' + section));
+        const saved = JSON.parse(localStorage.getItem('englishapp_progress_' + key));
         if (isCardId(saved)) lastId = saved;
+        if (section === 'shortcuts' && saved === null && !lastId) {
+            const legacy = JSON.parse(localStorage.getItem('englishapp_progress_shortcuts'));
+            if (SHORTCUTS_DATA.some(card => card.id === legacy && card.category === activeShortcutVerb)) {
+                lastId = activeShortcutMode === 'shortcuts' ? legacy + ':shortcut' : legacy;
+            }
+        }
     } catch {
         progressStorageFailed();
     }
@@ -184,9 +268,10 @@ function nextSectionIndex(section) {
 }
 
 function saveSectionPosition(card) {
-    sectionPositions.set(activeSection, card.id);
+    const key = progressKey(activeSection);
+    sectionPositions.set(key, card.id);
     try {
-        localStorage.setItem('englishapp_progress_' + activeSection, JSON.stringify(card.id));
+        localStorage.setItem('englishapp_progress_' + key, JSON.stringify(card.id));
     } catch {
         progressStorageFailed();
     }
@@ -283,8 +368,8 @@ function filterPhrases(startIndex = 0) {
     const category = categorySelect.value;
     currentPhrasesList = sections[activeSection].cards.filter(card =>
         (category === 'all' || card.category === category)
-        && (!starredOnly || starredPhrases.has(card.id))
-        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish, card.shortcut, card.meaning, card.note]
+        && (!starredOnly || starredPhrases.has(favoriteId(card)))
+        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish, card.shortcut, card.meaning, card.note, card.exampleEnglish, card.exampleSpanish]
             .some(text => text && normalizeSearch(text).includes(searchQuery)))
     );
     currentIndex = Number.isInteger(startIndex) ? startIndex : 0;
@@ -294,7 +379,9 @@ function filterPhrases(startIndex = 0) {
 function updateDisplay() {
     const card = currentPhrasesList[currentIndex];
     const index = card ? currentIndex + 1 : 0;
-    cardIndexLabel.textContent = `${sections[activeSection].itemLabel} ${index} / ${currentPhrasesList.length}`;
+    const itemLabel = card?.practiceType === 'phrase' ? 'Frase'
+        : card?.practiceType === 'shortcut' ? 'Atajo' : sections[activeSection].itemLabel;
+    cardIndexLabel.textContent = `${itemLabel} ${index} / ${currentPhrasesList.length}`;
     cardCategoryLabel.textContent = card?.category ?? '';
     cardCategoryLabel.hidden = !card?.category;
     englishText.textContent = card?.english ?? 'Ninguna ficha coincide con los filtros';
@@ -304,7 +391,7 @@ function updateDisplay() {
         : 'Sin fichas para estos filtros';
     if (card) saveSectionPosition(card);
 
-    const isStarred = Boolean(card && starredPhrases.has(card.id));
+    const isStarred = Boolean(card && starredPhrases.has(favoriteId(card)));
     starBtn.innerHTML = isStarred
         ? '<i class="fa-solid fa-star text-amber-400"></i>'
         : '<i class="fa-regular fa-star text-slate-300"></i>';
@@ -322,7 +409,7 @@ function updateDisplay() {
     shortcutNote.hidden = true;
     shortcutSourceContainer.hidden = true;
     if (activeSection === 'shortcuts') {
-        const verb = categorySelect.value === 'all' ? card?.category : categorySelect.value;
+        const verb = activeShortcutVerb;
         shortcutVerbDescription.textContent = verb ? `${verb} · ${SHORTCUT_GROUPS[verb].meaning}` : '';
     }
     spanishText.textContent = card?.spanish ? '' : 'Traducción pendiente';
@@ -334,7 +421,7 @@ function showSpanish() {
     if (!card?.spanish) return;
     spanishText.textContent = card.spanish;
     revealBtn.hidden = true;
-    if (card.answerEnglish || card.shortcut) {
+    if (card.answerEnglish || card.practiceType === 'phrase') {
         answerEnglish.textContent = card.shortcut ?? card.answerEnglish;
         answerSpanish.textContent = card.meaning ?? card.answerSpanish;
         questionAnswer.hidden = false;
@@ -350,10 +437,11 @@ function showSpanish() {
 function toggleStar() {
     if (currentPhrasesList.length === 0) return;
     const p = currentPhrasesList[currentIndex];
-    if (starredPhrases.has(p.id)) {
-        starredPhrases.delete(p.id);
+    const id = favoriteId(p);
+    if (starredPhrases.has(id)) {
+        starredPhrases.delete(id);
     } else {
-        starredPhrases.add(p.id);
+        starredPhrases.add(id);
     }
     try {
         localStorage.setItem('starred_phrases', JSON.stringify([...starredPhrases]));
@@ -363,7 +451,7 @@ function toggleStar() {
     }
 
     updateStarredCount();
-    if (starredOnly && !starredPhrases.has(p.id)) {
+    if (starredOnly && !starredPhrases.has(id)) {
         filterPhrases();
     } else {
         updateDisplay();
@@ -371,8 +459,9 @@ function toggleStar() {
 }
 
 function updateStarredCount() {
-    starredPhrasesCount.textContent = sections[activeSection].cards
-        .filter(card => starredPhrases.has(card.id)).length;
+    starredPhrasesCount.textContent = new Set(sections[activeSection].cards
+        .filter(card => starredPhrases.has(favoriteId(card)))
+        .map(favoriteId)).size;
 }
 
 // Speech engine speak wrapper
@@ -475,6 +564,26 @@ function playCurrentEnglish() {
 }
 
 // Event Listeners
+for (const verb of Object.keys(SHORTCUT_GROUPS)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.shortcutVerb = verb;
+    button.textContent = verb;
+    button.addEventListener('click', () => {
+        history.pushState({ exercise: 'shortcuts', verb }, '');
+        showExercise('shortcuts', verb);
+    });
+    shortcutVerbs.appendChild(button);
+}
+for (const [button, mode] of [[shortcutOnly, 'shortcuts'], [shortcutWithPhrases, 'phrases']]) {
+    button.addEventListener('click', () => {
+        const verb = activeShortcutVerb;
+        history.pushState({ exercise: 'shortcuts', verb, mode }, '');
+        showExercise('shortcuts', verb, mode);
+    });
+}
+document.getElementById('shortcuts-back-to-exercises').addEventListener('click', () => history.back());
+document.getElementById('shortcuts-back-to-verbs').addEventListener('click', () => history.back());
 sectionButtons.forEach((button, section) => {
     button.addEventListener('click', () => {
         history.pushState({ exercise: section }, '');
@@ -484,7 +593,7 @@ sectionButtons.forEach((button, section) => {
 backToExercises.addEventListener('click', () => history.back());
 window.addEventListener('popstate', event => {
     const section = event.state?.exercise;
-    if (sectionButtons.has(section)) showExercise(section);
+    if (sectionButtons.has(section)) showExercise(section, event.state.verb, event.state.mode);
     else showExerciseMenu();
 });
 searchInput.addEventListener('input', filterPhrases);
@@ -576,11 +685,19 @@ nextBtn.addEventListener('click', () => {
 shuffleBtn.addEventListener('click', () => {
     if (isAutoplayRunning) stopAutoplay();
     if (currentPhrasesList.length === 0) return;
-    // Fisher-Yates Shuffle
-    for (let i = currentPhrasesList.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [currentPhrasesList[i], currentPhrasesList[j]] = [currentPhrasesList[j], currentPhrasesList[i]];
+    // Shuffle complete shortcut/phrase pairs so their practice order stays intact.
+    const groups = new Map();
+    for (const card of currentPhrasesList) {
+        const id = favoriteId(card);
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(card);
     }
+    const units = [...groups.values()];
+    for (let i = units.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [units[i], units[j]] = [units[j], units[i]];
+    }
+    currentPhrasesList = units.flat();
     currentIndex = 0;
     updateDisplay();
 });

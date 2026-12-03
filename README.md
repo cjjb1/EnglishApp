@@ -12,7 +12,7 @@ Aplicación web de aprendizaje de inglés con **2.010 frases originales**, **4.0
 * **Tiempos verbales:** 600 ejemplos de seis tiempos verbales, con filtro por tiempo.
 * **Vocabulario:** 2.000 palabras. Las 1.326 entradas sin traducción en el manual se muestran como «Traducción pendiente».
 * **Preguntas y respuestas:** 1.100 preguntas de 11 tipos, con traducción y respuesta modelo bilingüe.
-* **Atajos:** 366 combinaciones verbales y expresiones frecuentes clasificadas por 21 verbos. Cada ficha reproduce una frase en inglés y después su traducción al español. Al revelar la traducción se muestran el atajo, su significado y las notas de uso. Comparten búsqueda, favoritos y continuación por sección, también sin conexión.
+* **Atajos:** 21 botones permiten elegir el verbo. Cada uno ofrece **Atajos de [verbo]**, con el atajo y su traducción, y **Frases de atajos de [verbo]**, que alterna cada atajo con su frase de ejemplo. Las 366 expresiones comparten favoritos entre modos y conservan el avance por verbo y modo. La reproducción sigue siempre la secuencia inglés y después español. La búsqueda y la mezcla mantienen unidas las parejas de atajo y frase, también sin conexión.
 * **Modo Manos Libres (Autoplay):** Reproducción continua en secuencia: frase en inglés $\rightarrow$ pausa configurable $\rightarrow$ traducción en español $\rightarrow$ siguiente frase. Ideal para aprender mientras caminas, viajas o haces deporte.
 * **Modo Flashcard (Quiz):** Oculta la traducción en español hasta que decidas revelarla para poner a prueba tu memoria.
 * **Voces Sintéticas Nativas:** Pronunciación mediante la Web Speech API. El navegador guarda las voces elegidas, la velocidad (0.5x - 1.5x) y las pausas de reproducción.
@@ -20,7 +20,7 @@ Aplicación web de aprendizaje de inglés con **2.010 frases originales**, **4.0
 * **Tiempo de uso:** Contadores de sesión y acumulado en formato horas, minutos y segundos. La sesión comienza al abrir o recargar la página. El acumulado se guarda en este navegador. Cuenta mientras la app está visible o la reproducción continua está activa.
 * **Continuar por sección:** Al abrir una sección se muestra la ficha siguiente a la última visitada, con un botón para empezar desde el principio. El avance se guarda por separado para cada sección en este navegador. Al terminar la última ficha, el recorrido vuelve a la primera.
 * **Aplicación instalable:** Icono propio y apertura en ventana independiente desde la pantalla de inicio.
-* **Estudio sin conexión:** Tras completar la primera carga con conexión, quedan guardadas la interfaz y las 6.376 fichas. La pronunciación depende de las voces disponibles en el dispositivo.
+* **Estudio sin conexión:** Tras completar la primera carga con conexión, quedan guardadas la interfaz y todas las prácticas de las seis secciones. La pronunciación depende de las voces disponibles en el dispositivo.
 * **100% Responsivo:** Interfaz moderna y adaptable a ordenadores, tablets y teléfonos móviles (diseñada con Tailwind CSS).
 * **Biblioteca de Audio MP3 (Offline):** El repositorio incluye 80 pistas de audio MP3 (una por categoría, ~87 MB en total) para reproducir con la pantalla bloqueada en apps como VLC.
 
