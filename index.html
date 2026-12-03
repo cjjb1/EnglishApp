@@ -56,6 +56,11 @@
                 <span>Preguntas y Respuestas</span>
                 <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
+            <button type="button" data-section="shortcuts">
+                <i class="exercise-icon fa-solid fa-bolt" aria-hidden="true"></i>
+                <span>Atajos</span>
+                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
         </nav>
     </main>
 
@@ -114,7 +119,7 @@
 
                 <!-- Category Selector -->
                 <div id="category-filter">
-                    <label for="category-select" class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Categoría</label>
+                    <label id="category-label" for="category-select" class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Categoría</label>
                     <select id="category-select" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
                         <option value="all">Todas las categorías</option>
                     </select>
@@ -169,6 +174,31 @@
         <!-- Main Card & Player (2/3 width on md) -->
         <div class="md:col-span-2 space-y-6">
 
+            <div id="shortcuts-guide" hidden class="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-900 space-y-2">
+                <p id="shortcut-verb-description" class="font-semibold"></p>
+                <details>
+                    <summary class="cursor-pointer font-semibold">Notas de uso y fuentes</summary>
+                    <div class="mt-3 space-y-3">
+                        <p>Un verbo puede tener varios significados según el contexto. En expresiones separables, el pronombre se coloca en medio, como en <span lang="en">turn it off</span>. En <span lang="en">look after her</span>, la combinación se mantiene unida.</p>
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li>Para derrotar a alguien se utiliza <span lang="en">take someone down</span>. Para prescindir de algo, <span lang="en">go without</span>.</li>
+                            <li>Para anotar se utiliza <span lang="en">write down</span> o <span lang="en">take down</span>. Para algo que perjudica una valoración, <span lang="en">count against</span>.</li>
+                            <li><span lang="en">Go down with</span> significa caer enfermo. <span lang="en">Go down well with</span> expresa que algo tiene buena acogida.</li>
+                            <li><span lang="en">Get someone down</span> desanima a una persona. <span lang="en">Get down to</span> introduce la actividad a la que alguien se pone en serio.</li>
+                            <li>Para volverse contra alguien se utiliza <span lang="en">turn on someone</span>. Para ganarse la aceptación de un grupo, <span lang="en">get in with</span>.</li>
+                            <li>Para perder la esperanza se utiliza <span lang="en">give up on</span>. Para entregarse a una actividad, <span lang="en">give oneself over to</span>.</li>
+                            <li><span lang="en">Give out to</span> puede significar reprender en inglés de Irlanda. Para soltar un comentario inesperado se utiliza <span lang="en">come out with</span>.</li>
+                            <li><span lang="en">Go after</span>, <span lang="en">come at</span> y <span lang="en">make off</span> permiten expresar perseguir, abalanzarse y huir, respectivamente.</li>
+                        </ul>
+                        <p>Los ejemplos y sus traducciones están redactados para esta app. Puedes consultar los usos en
+                            <a class="underline" href="https://dictionary.cambridge.org/grammar/british-grammar/phrasal-verbs" target="_blank" rel="noopener noreferrer">Cambridge Grammar</a>,
+                            <a class="underline" href="https://www.collinsdictionary.com/us/dictionary/english/make-after" target="_blank" rel="noopener noreferrer">Collins</a> y
+                            <a class="underline" href="https://www.focloir.ie/en/dictionary/ei/give%2Bout" target="_blank" rel="noopener noreferrer">Foras na Gaeilge</a>.
+                        </p>
+                    </div>
+                </details>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
                 <div>
                     <p id="section-progress" class="text-sm font-semibold text-indigo-900"></p>
@@ -211,9 +241,13 @@
                         </button>
                     </div>
                     <div id="question-answer" hidden class="space-y-2 rounded-xl bg-indigo-50 p-4">
-                        <div class="text-indigo-700 text-xs font-bold uppercase tracking-wider">Respuesta modelo</div>
+                        <div id="answer-label" class="text-indigo-700 text-xs font-bold uppercase tracking-wider">Respuesta modelo</div>
                         <p id="answer-english" lang="en" class="text-lg font-semibold text-slate-800 break-words"></p>
                         <p id="answer-spanish" class="text-slate-600 break-words"></p>
+                        <p id="shortcut-note" hidden class="text-sm text-slate-600"></p>
+                        <p id="shortcut-source-container" hidden class="text-xs text-indigo-700">
+                            <a id="shortcut-source" class="underline" target="_blank" rel="noopener noreferrer">Consultar usos en Cambridge Dictionary</a>
+                        </p>
                         <button id="play-answer-btn" type="button" class="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">Escuchar respuesta en inglés</button>
                     </div>
                 </div>
@@ -322,6 +356,7 @@
     <!-- JS Files -->
     <script src="data.js"></script>
     <script src="manual-data.js"></script>
+    <script src="shortcuts-data.js"></script>
     <script src="app.js"></script>
     <script src="usage-timer.js"></script>
     <script src="pwa.js"></script>

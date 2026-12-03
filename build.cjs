@@ -9,6 +9,7 @@ const publicFiles = [
     'index.html',
     'data.js',
     'manual-data.js',
+    'shortcuts-data.js',
     'app.js',
     'usage-timer.js',
     'pwa.js',

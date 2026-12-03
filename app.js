@@ -16,6 +16,9 @@ const restartSection = document.getElementById('restart-section');
 const searchInput = document.getElementById('search-input');
 const categoryFilter = document.getElementById('category-filter');
 const categorySelect = document.getElementById('category-select');
+const categoryLabel = document.getElementById('category-label');
+const shortcutsGuide = document.getElementById('shortcuts-guide');
+const shortcutVerbDescription = document.getElementById('shortcut-verb-description');
 const toggleStarredFilter = document.getElementById('toggle-starred-filter');
 const starredOnlyBadge = document.getElementById('starred-only-badge');
 
@@ -38,6 +41,10 @@ const questionAnswer = document.getElementById('question-answer');
 const answerEnglish = document.getElementById('answer-english');
 const answerSpanish = document.getElementById('answer-spanish');
 const playAnswerBtn = document.getElementById('play-answer-btn');
+const answerLabel = document.getElementById('answer-label');
+const shortcutNote = document.getElementById('shortcut-note');
+const shortcutSourceContainer = document.getElementById('shortcut-source-container');
+const shortcutSource = document.getElementById('shortcut-source');
 
 const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
@@ -59,6 +66,7 @@ const sections = {
     tenses: { cards: MANUAL_DATA.tenses, countLabel: 'Ejemplos', itemLabel: 'Ejemplo', search: 'Buscar ejemplo…' },
     vocabulary: { cards: MANUAL_DATA.vocabulary, countLabel: 'Palabras', itemLabel: 'Palabra', search: 'Buscar palabra…' },
     questions: { cards: MANUAL_DATA.questions, countLabel: 'Preguntas', itemLabel: 'Pregunta', search: 'Buscar pregunta o respuesta…' },
+    shortcuts: { cards: SHORTCUTS_DATA, countLabel: 'Atajos', itemLabel: 'Atajo', search: 'Buscar atajo, significado o ejemplo…' },
 };
 const speech = window.speechSynthesis;
 let activeSection = null;
@@ -138,11 +146,19 @@ function selectSection(section, restart = false) {
     searchInput.value = '';
     searchInput.placeholder = search;
     setStarredOnly(false);
-    categorySelect.replaceChildren(new Option('Todas las categorías', 'all'));
+    const isShortcuts = section === 'shortcuts';
+    shortcutsGuide.hidden = !isShortcuts;
+    categoryLabel.textContent = isShortcuts ? 'Verbo' : 'Categoría';
+    categorySelect.replaceChildren(new Option(isShortcuts ? 'Todos los verbos' : 'Todas las categorías', 'all'));
     const categories = new Set(cards.map(card => card.category).filter(Boolean));
-    categories.forEach(category => categorySelect.add(new Option(category, category)));
+    categories.forEach(category => {
+        const label = isShortcuts ? `${category} · ${SHORTCUT_GROUPS[category].entries.length} atajos` : category;
+        categorySelect.add(new Option(label, category));
+    });
     categoryFilter.hidden = categories.size === 0;
     revealBtn.textContent = section === 'questions' ? 'Mostrar traducción y respuesta' : 'Mostrar traducción';
+    answerLabel.textContent = isShortcuts ? 'Atajo de la frase' : 'Respuesta modelo';
+    playAnswerBtn.hidden = isShortcuts;
     autoplayDescription.textContent = section === 'questions'
         ? 'Reproduce la pregunta, la respuesta y sus traducciones'
         : 'Reproduce el inglés y, si está disponible, la traducción';
@@ -268,7 +284,7 @@ function filterPhrases(startIndex = 0) {
     currentPhrasesList = sections[activeSection].cards.filter(card =>
         (category === 'all' || card.category === category)
         && (!starredOnly || starredPhrases.has(card.id))
-        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish]
+        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish, card.shortcut, card.meaning, card.note]
             .some(text => text && normalizeSearch(text).includes(searchQuery)))
     );
     currentIndex = Number.isInteger(startIndex) ? startIndex : 0;
@@ -303,6 +319,12 @@ function updateDisplay() {
     autoplayToggle.disabled = !speech || !card;
     spanishCard.hidden = !card;
     questionAnswer.hidden = true;
+    shortcutNote.hidden = true;
+    shortcutSourceContainer.hidden = true;
+    if (activeSection === 'shortcuts') {
+        const verb = categorySelect.value === 'all' ? card?.category : categorySelect.value;
+        shortcutVerbDescription.textContent = verb ? `${verb} · ${SHORTCUT_GROUPS[verb].meaning}` : '';
+    }
     spanishText.textContent = card?.spanish ? '' : 'Traducción pendiente';
     revealBtn.hidden = !card?.spanish;
 }
@@ -312,10 +334,16 @@ function showSpanish() {
     if (!card?.spanish) return;
     spanishText.textContent = card.spanish;
     revealBtn.hidden = true;
-    if (card.answerEnglish) {
-        answerEnglish.textContent = card.answerEnglish;
-        answerSpanish.textContent = card.answerSpanish;
+    if (card.answerEnglish || card.shortcut) {
+        answerEnglish.textContent = card.shortcut ?? card.answerEnglish;
+        answerSpanish.textContent = card.meaning ?? card.answerSpanish;
         questionAnswer.hidden = false;
+        if (activeSection === 'shortcuts') {
+            shortcutNote.textContent = card.note;
+            shortcutNote.hidden = !card.note;
+            shortcutSource.href = 'https://dictionary.cambridge.org/dictionary/english/' + card.category.toLowerCase();
+            shortcutSourceContainer.hidden = false;
+        }
     }
 }
 
