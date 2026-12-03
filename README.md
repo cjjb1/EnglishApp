@@ -1,6 +1,6 @@
 # Connect English - Aprendizaje Activo de Inglés 🎧🇺🇸
 
-Aplicación web de aprendizaje de inglés con **2.010 frases originales**, **4.000 fichas del manual A2–B1**, **366 atajos verbales** y **80 conectores**. Las siete secciones comparten búsqueda, favoritos, tarjetas y pronunciación.
+Aplicación web de aprendizaje de inglés con **2.010 frases originales**, **4.000 fichas del manual A2–B1**, **366 atajos verbales** y **120 conectores**. Las siete secciones comparten búsqueda, favoritos, tarjetas y pronunciación.
 
 ---
 
@@ -13,7 +13,7 @@ Aplicación web de aprendizaje de inglés con **2.010 frases originales**, **4.0
 * **Vocabulario:** 2.000 palabras. Las 1.326 entradas sin traducción en el manual se muestran como «Traducción pendiente».
 * **Preguntas y respuestas:** 1.100 preguntas de 11 tipos, con traducción y respuesta modelo bilingüe.
 * **Atajos:** 21 botones permiten elegir el verbo. Cada uno ofrece **Atajos de [verbo]**, con el atajo y su traducción, y **Frases de atajos de [verbo]**, que alterna cada atajo con su frase de ejemplo. Las 366 expresiones comparten favoritos entre modos y conservan el avance por verbo y modo. La reproducción sigue siempre la secuencia inglés y después español. La búsqueda y la mezcla mantienen unidas las parejas de atajo y frase, también sin conexión.
-* **Conectores:** Dos botones dan acceso a **Conectores**, con 80 conectores y sus traducciones, y **Frases de Conectores**, con 160 prácticas que alternan cada conector con su frase y traducción. Incluye diez categorías de uso, notas y fuentes. Los favoritos se comparten entre modos y cada modo conserva su avance. La búsqueda y la mezcla mantienen las parejas completas.
+* **Conectores:** Dos botones dan acceso a **Conectores**, con 120 conectores y sus traducciones, y **Frases de Conectores**, con 240 prácticas que alternan cada conector con su frase y traducción. Incluye diez categorías de uso, notas y fuentes. Los favoritos se comparten entre modos y cada modo conserva su avance. La búsqueda y la mezcla mantienen las parejas completas.
 * **Modo Manos Libres (Autoplay):** Reproducción continua en secuencia: frase en inglés $\rightarrow$ pausa configurable $\rightarrow$ traducción en español $\rightarrow$ siguiente frase. Ideal para aprender mientras caminas, viajas o haces deporte.
 * **Modo Flashcard (Quiz):** Oculta la traducción en español hasta que decidas revelarla para poner a prueba tu memoria.
 * **Voces Sintéticas Nativas:** Pronunciación mediante la Web Speech API. El navegador guarda las voces elegidas, la velocidad (0.5x - 1.5x) y las pausas de reproducción.

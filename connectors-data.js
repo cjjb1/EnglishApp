@@ -13,6 +13,11 @@ const CONNECTOR_GROUPS = [
             ['moreover', 'además; es más', 'The course is useful. Moreover, it is free.', 'El curso es útil. Además, es gratuito.', 'Frecuente en registros formales.'],
             ['furthermore', 'además; asimismo', 'The train is fast. Furthermore, it runs every hour.', 'El tren es rápido. Además, pasa cada hora.', 'Frecuente en registros formales.'],
             ['besides', 'además', 'I am tired. Besides, it is getting late.', 'Estoy cansado. Además, se está haciendo tarde.'],
+            ['in addition to', 'además de', 'In addition to English, she studies German.', 'Además de inglés, estudia alemán.', 'Va seguido de un nombre o de un verbo en -ing.'],
+            ['both ... and', 'tanto ... como', 'The course includes both reading and listening.', 'El curso incluye tanto lectura como comprensión oral.', 'Une dos elementos con la misma función.'],
+            ['not only ... but also', 'no solo ... sino también', 'The app is not only useful but also easy to use.', 'La aplicación no solo es útil, sino también fácil de usar.', 'Las dos partes deben mantener una estructura paralela.'],
+            ['on top of that', 'además; encima', 'The flight was delayed. On top of that, my bag was missing.', 'El vuelo se retrasó. Encima, mi maleta no aparecía.', 'Habitual al añadir otra dificultad o circunstancia.'],
+            ["what's more", 'es más; además', "The pass covers buses. What's more, it includes the tram.", 'El abono sirve para los autobuses. Es más, incluye el tranvía.'],
         ],
     },
     {
@@ -30,6 +35,14 @@ const CONNECTOR_GROUPS = [
             ['nevertheless', 'no obstante; sin embargo', 'The task was difficult. Nevertheless, we completed it.', 'La tarea era difícil. No obstante, la completamos.', 'Más formal que but.'],
             ['instead', 'en su lugar; en vez de eso', 'The café was closed, so we went to the park instead.', 'La cafetería estaba cerrada, así que fuimos al parque en su lugar.'],
             ['even so', 'aun así', 'The instructions were clear. Even so, I made a mistake.', 'Las instrucciones eran claras. Aun así, cometí un error.'],
+            ['yet', 'pero; sin embargo', 'The ticket is expensive, yet many people buy it.', 'El billete es caro, pero mucha gente lo compra.', 'Aquí une ideas que contrastan. En otros contextos significa todavía.', 'https://dictionary.cambridge.org/grammar/british-grammar/linking-words-and'],
+            ['still', 'aun así; con todo', 'It was raining. Still, we decided to go out.', 'Llovía. Aun así, decidimos salir.', 'Aquí introduce una concesión. También puede significar todavía en otros contextos.', 'https://dictionary.cambridge.org/grammar/british-grammar/contrasts'],
+            ['on the other hand', 'por otro lado; por otra parte', 'The flat is small. On the other hand, it is close to work.', 'El piso es pequeño. Por otro lado, está cerca del trabajo.', 'Presenta otro aspecto del asunto. Ambos aspectos pueden ser ciertos.', 'https://dictionary.cambridge.org/grammar/british-grammar/contrasts'],
+            ['in contrast', 'en cambio; por el contrario', 'The city is busy. In contrast, the village is quiet.', 'La ciudad es bulliciosa. En cambio, el pueblo es tranquilo.', '', 'https://dictionary.cambridge.org/grammar/british-grammar/contrasts'],
+            ['on the contrary', 'al contrario', 'I did not find the lesson boring. On the contrary, I enjoyed it.', 'La lección no me pareció aburrida. Al contrario, la disfruté.', 'Señala que ocurre lo opuesto a una idea mencionada.', 'https://dictionary.cambridge.org/grammar/british-grammar/contrasts'],
+            ['regardless of', 'independientemente de; sin importar', 'The event will take place regardless of the weather.', 'El acto se celebrará independientemente del tiempo que haga.', 'Va seguido de un nombre o grupo nominal.', 'https://dictionary.cambridge.org/dictionary/english/regardless'],
+            ['instead of', 'en vez de; en lugar de', 'We took the train instead of driving.', 'Cogimos el tren en vez de ir en coche.', 'Va seguido de un nombre o de un verbo en -ing.', 'https://dictionary.cambridge.org/dictionary/english/instead-of'],
+            ['rather than', 'en vez de; antes que', 'We decided to walk rather than drive.', 'Decidimos ir andando en vez de conducir.', 'Relaciona dos alternativas.', 'https://dictionary.cambridge.org/dictionary/english/rather-than'],
         ],
     },
     {
@@ -42,6 +55,10 @@ const CONNECTOR_GROUPS = [
             ['as', 'como; ya que', 'As the shop was closed, we went home.', 'Como la tienda estaba cerrada, nos fuimos a casa.', 'El ejemplo utiliza as para introducir una causa. Tiene otros usos según el contexto.'],
             ['due to', 'debido a', 'The delay was due to a technical problem.', 'El retraso se debió a un problema técnico.', 'En este uso va seguido de un nombre o grupo nominal.'],
             ['thanks to', 'gracias a', 'Thanks to your help, I finished on time.', 'Gracias a tu ayuda, terminé a tiempo.'],
+            ['owing to', 'debido a; a causa de', 'The picnic was cancelled owing to strong winds.', 'El pícnic se canceló debido a los fuertes vientos.', 'Registro formal. Va seguido de un nombre o grupo nominal.'],
+            ['now that', 'ahora que; ya que ahora', 'Now that the exams are over, we can relax.', 'Ahora que los exámenes han terminado, podemos descansar.', 'Introduce una nueva situación que explica lo que viene después.', 'https://dictionary.cambridge.org/us/dictionary/english/now-that'],
+            ['given that', 'dado que; teniendo en cuenta que', 'Given that we have little time, let us take a taxi.', 'Dado que tenemos poco tiempo, cojamos un taxi.', 'Introduce un hecho que se toma como punto de partida.', 'https://dictionary.cambridge.org/dictionary/english/given'],
+            ['as a result of', 'como resultado de; a consecuencia de', 'The path was damaged as a result of the storm.', 'El sendero sufrió daños a consecuencia de la tormenta.', 'Of introduce la causa mediante un nombre o una forma en -ing.', 'https://dictionary.cambridge.org/dictionary/english/result'],
         ],
     },
     {
@@ -55,6 +72,9 @@ const CONNECTOR_GROUPS = [
             ["that's why", 'por eso', "I missed the bus. That's why I am late.", 'Perdí el autobús. Por eso llego tarde.'],
             ['thus', 'por lo tanto; de este modo', 'The company cut costs, thus saving money.', 'La empresa redujo los costes, ahorrando dinero de este modo.', 'Registro formal.'],
             ['as a consequence', 'como consecuencia', 'It snowed heavily. As a consequence, the school closed.', 'Nevó mucho. Como consecuencia, cerró el colegio.'],
+            ['hence', 'de ahí; por lo tanto', 'The road is icy, hence the lower speed limit.', 'La carretera está helada, de ahí el límite de velocidad más bajo.', 'Registro formal. Puede introducir una consecuencia expresada por un grupo nominal.', 'https://dictionary.cambridge.org/dictionary/english/hence'],
+            ['accordingly', 'en consecuencia; por consiguiente', 'The building was closed. Accordingly, we arranged to meet outside.', 'El edificio estaba cerrado. En consecuencia, quedamos en reunirnos fuera.', 'Registro formal. En este uso expresa una decisión derivada de una situación.', 'https://www.collinsdictionary.com/dictionary/english/accordingly'],
+            ['for this reason', 'por este motivo; por esta razón', 'The bag is very heavy. For this reason, I need a trolley.', 'La bolsa pesa mucho. Por este motivo, necesito un carrito.'],
         ],
     },
     {
@@ -66,6 +86,9 @@ const CONNECTOR_GROUPS = [
             ['so as to', 'para; con el fin de', 'She spoke slowly so as to be understood.', 'Habló despacio para que la entendieran.', 'Más formal que to.'],
             ['so that', 'para que', 'I wrote it down so that I would remember it.', 'Lo anoté para recordarlo.', 'Introduce una oración con sujeto y verbo, a menudo con can, could, will o would.'],
             ['so as not to', 'para no', 'We whispered so as not to wake the baby.', 'Susurramos para no despertar al bebé.'],
+            ['in order not to', 'para no; con el fin de no', 'I set two alarms in order not to oversleep.', 'Puse dos alarmas para no dormirme más de la cuenta.'],
+            ['for the purpose of', 'con el fin de; con el propósito de', 'They collected donations for the purpose of buying new books.', 'Recogieron donativos con el fin de comprar libros nuevos.', 'Registro formal. Of va seguido de un nombre o de una forma en -ing.'],
+            ['for', 'para, al indicar finalidad o función', 'This tool is for cutting wood.', 'Esta herramienta sirve para cortar madera.', 'El ejemplo utiliza for + verbo en -ing para explicar la función de una herramienta.', 'https://dictionary.cambridge.org/grammar/british-grammar/for-or-to'],
         ],
     },
     {
@@ -85,6 +108,12 @@ const CONNECTOR_GROUPS = [
             ['by the time', 'para cuando', 'By the time we arrived, the shop was closed.', 'Para cuando llegamos, la tienda ya estaba cerrada.'],
             ['at the same time', 'al mismo tiempo', 'We both started speaking at the same time.', 'Los dos empezamos a hablar al mismo tiempo.'],
             ['while', 'mientras; mientras que', 'I listen to music while I cook.', 'Escucho música mientras cocino.', 'En el ejemplo une acciones simultáneas. También puede expresar contraste.'],
+            ['since then', 'desde entonces', 'We moved here in May. Since then, we have met many neighbours.', 'Nos mudamos aquí en mayo. Desde entonces, hemos conocido a muchos vecinos.'],
+            ['as of', 'a partir de; desde una fecha determinada', 'As of Monday, the library will open earlier.', 'A partir del lunes, la biblioteca abrirá más temprano.', 'En el ejemplo indica cuándo empieza a aplicarse un cambio.', 'https://dictionary.cambridge.org/us/dictionary/english/as-of'],
+            ['in the meantime', 'mientras tanto', 'The soup is cooking. In the meantime, you can slice the bread.', 'La sopa se está cocinando. Mientras tanto, puedes cortar el pan.'],
+            ['eventually', 'finalmente; al cabo de un tiempo', 'We tried several keys and eventually opened the door.', 'Probamos varias llaves y finalmente pudimos abrir la puerta.', 'Expresa que algo ocurre tras cierto tiempo o tras varios intentos.', 'https://dictionary.cambridge.org/dictionary/english/eventually'],
+            ['every time', 'cada vez que', 'Every time I visit, I learn something new.', 'Cada vez que voy de visita, aprendo algo nuevo.'],
+            ['the moment', 'en cuanto; en el momento en que', 'I recognised her the moment she spoke.', 'La reconocí en cuanto habló.'],
         ],
     },
     {
@@ -102,6 +131,9 @@ const CONNECTOR_GROUPS = [
             ['neither ... nor', 'ni ... ni', 'Neither tea nor coffee is available.', 'No hay ni té ni café.'],
             ['whether', 'si, al introducir una duda o pregunta indirecta', 'Tell me whether you can come.', 'Dime si puedes venir.'],
             ['in case', 'por si; en caso de que', 'Take a jacket in case it gets cold.', 'Lleva una chaqueta por si hace frío.', 'Expresa una precaución ante una posibilidad.'],
+            ['only if', 'solo si; únicamente si', 'You can enter only if you have a ticket.', 'Solo puedes entrar si tienes entrada.', 'Introduce una condición necesaria.'],
+            ['in case of', 'en caso de', 'In case of rain, the concert will move indoors.', 'En caso de lluvia, el concierto se trasladará al interior.', 'Va seguido de un nombre. In case puede introducir una oración completa.', 'https://dictionary.cambridge.org/grammar/british-grammar/in-case-of'],
+            ['alternatively', 'como alternativa; otra opción sería', 'We can go by train. Alternatively, we could hire a car.', 'Podemos ir en tren. Otra opción sería alquilar un coche.', '', 'https://dictionary.cambridge.org/dictionary/english/alternatively'],
         ],
     },
     {
@@ -114,6 +146,8 @@ const CONNECTOR_GROUPS = [
             ['especially', 'especialmente; sobre todo', 'I like reading, especially travel books.', 'Me gusta leer, sobre todo libros de viajes.'],
             ['in particular', 'en particular; especialmente', 'I enjoyed the trip, in particular the boat ride.', 'Disfruté del viaje, en particular del paseo en barco.'],
             ['namely', 'concretamente; a saber', 'We need two things, namely time and patience.', 'Necesitamos dos cosas, concretamente tiempo y paciencia.', 'Introduce una especificación precisa, a menudo en registro formal.'],
+            ['including', 'incluido; incluyendo', 'The price covers everything, including breakfast.', 'El precio incluye todo, incluido el desayuno.', '', 'https://dictionary.cambridge.org/dictionary/english/including'],
+            ['specifically', 'en concreto; específicamente', 'I enjoy history, specifically the history of cities.', 'Me gusta la historia, en concreto la historia de las ciudades.', '', 'https://dictionary.cambridge.org/dictionary/english/specifically'],
         ],
     },
     {
@@ -127,6 +161,8 @@ const CONNECTOR_GROUPS = [
             ['in summary', 'en resumen', 'In summary, the course met our needs.', 'En resumen, el curso cubrió nuestras necesidades.'],
             ['overall', 'en general; en conjunto', 'Overall, we were happy with the hotel.', 'En general, quedamos contentos con el hotel.'],
             ['in conclusion', 'en conclusión; para concluir', 'In conclusion, daily practice is useful.', 'En conclusión, practicar a diario es útil.', 'Habitual al cerrar una exposición o un texto formal.'],
+            ['to put it simply', 'dicho de forma sencilla; en pocas palabras', 'To put it simply, we need a bigger room.', 'Dicho de forma sencilla, necesitamos una sala más grande.'],
+            ['all in all', 'en conjunto; en definitiva', 'All in all, the trip was a success.', 'En conjunto, el viaje fue un éxito.', 'Presenta una valoración general de lo anterior.', 'https://dictionary.cambridge.org/dictionary/english/all-in-all'],
         ],
     },
     {
@@ -138,12 +174,16 @@ const CONNECTOR_GROUPS = [
             ['next', 'a continuación; después', 'Next, add the vegetables.', 'A continuación, añade las verduras.'],
             ['finally', 'por último; finalmente', 'Finally, check your answers.', 'Por último, revisa tus respuestas.'],
             ['last but not least', 'por último, pero no menos importante', 'Last but not least, remember to rest.', 'Por último, pero no menos importante, recuerda descansar.'],
+            ['to begin with', 'para empezar; en primer lugar', 'To begin with, check that the screen is on.', 'Para empezar, comprueba que la pantalla esté encendida.'],
+            ['after that', 'después de eso; a continuación', 'We visited the castle. After that, we walked by the river.', 'Visitamos el castillo. Después, paseamos junto al río.'],
+            ['before that', 'antes de eso', 'I work at a school now. Before that, I worked in a hotel.', 'Ahora trabajo en un colegio. Antes de eso, trabajaba en un hotel.'],
+            ['subsequently', 'posteriormente; después', 'She completed the course and subsequently found a job.', 'Terminó el curso y posteriormente encontró trabajo.', 'Registro formal.', 'https://dictionary.cambridge.org/dictionary/english/subsequently'],
         ],
     },
 ];
 
 const CONNECTORS_DATA = CONNECTOR_GROUPS.flatMap(group =>
-    group.entries.map(([connector, meaning, english, spanish, note = '']) => ({
+    group.entries.map(([connector, meaning, english, spanish, note = '', source = group.source]) => ({
         id: 'connectors:' + connector.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         category: group.category,
         connector,
@@ -151,6 +191,6 @@ const CONNECTORS_DATA = CONNECTOR_GROUPS.flatMap(group =>
         english,
         spanish,
         note,
-        source: group.source,
+        source,
     }))
 );
