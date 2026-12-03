@@ -6,7 +6,7 @@ Aplicación web de aprendizaje de inglés con **2.010 frases originales**, **4.0
 
 ## 🌟 Características Principales
 
-* **Inicio:** Progreso muestra el tiempo de esta sesión, el total acumulado y las fichas distintas vistas en el curso y en cada sección. Cursos da acceso a las siete secciones desde sus tarjetas. El avance se guarda en este navegador. De versiones anteriores se recupera la última ficha guardada de cada práctica.
+* **Inicio:** Progreso muestra el tiempo de esta sesión, el total acumulado y las fichas distintas vistas en el curso y en cada sección. Prácticas da acceso a las siete secciones desde sus tarjetas. El avance se guarda en este navegador. De versiones anteriores se recupera la última ficha guardada de cada práctica.
 * **2.010 Frases en 80 Categorías:** Desde expresiones cotidianas y saludos hasta vocabulario técnico avanzado (comunicación en equipos de ingeniería, desarrollo FullStack, arquitectura de software, IA y DevOps).
 * **Construcción de frases:** 300 fichas repartidas entre afirmativas, negativas e interrogativas.
 * **Tiempos verbales:** 600 ejemplos de seis tiempos verbales, con filtro por tiempo.

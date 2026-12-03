@@ -237,7 +237,7 @@ function showHomeTab(tab) {
     homeProgressButton.setAttribute('aria-pressed', String(!showCourses));
     homeCoursesButton.setAttribute('aria-pressed', String(showCourses));
     courseProgress.hidden = showCourses;
-    homeSectionsTitle.textContent = showCourses ? 'Cursos disponibles' : 'Ejercicios por sección';
+    homeSectionsTitle.textContent = showCourses ? 'Prácticas disponibles' : 'Ejercicios por sección';
     renderCourseProgress();
 }
 
