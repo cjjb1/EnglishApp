@@ -61,6 +61,11 @@
                 <span>Atajos</span>
                 <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
+            <button type="button" data-section="connectors">
+                <i class="exercise-icon fa-solid fa-link" aria-hidden="true"></i>
+                <span>Conectores</span>
+                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
         </nav>
     </main>
 
@@ -87,6 +92,25 @@
             <button id="shortcut-with-phrases" type="button">
                 <i class="exercise-icon fa-solid fa-comments" aria-hidden="true"></i>
                 <span></span>
+                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+        </nav>
+    </main>
+
+    <main id="connector-mode-menu" hidden class="exercise-menu w-full">
+        <button id="connectors-back-to-exercises" type="button" class="back-to-exercises">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Ejercicios
+        </button>
+        <h2 id="connector-mode-title" tabindex="-1" class="mt-4 text-2xl font-extrabold">Conectores</h2>
+        <nav class="section-nav" aria-label="Prácticas de conectores">
+            <button id="connector-only" type="button">
+                <i class="exercise-icon fa-solid fa-link" aria-hidden="true"></i>
+                <span>Conectores</span>
+                <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            <button id="connector-with-phrases" type="button">
+                <i class="exercise-icon fa-solid fa-comments" aria-hidden="true"></i>
+                <span>Frases de Conectores</span>
                 <i class="exercise-chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
         </nav>
@@ -385,6 +409,7 @@
     <script src="data.js"></script>
     <script src="manual-data.js"></script>
     <script src="shortcuts-data.js"></script>
+    <script src="connectors-data.js"></script>
     <script src="app.js"></script>
     <script src="usage-timer.js"></script>
     <script src="pwa.js"></script>

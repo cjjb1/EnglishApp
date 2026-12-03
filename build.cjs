@@ -10,6 +10,7 @@ const publicFiles = [
     'data.js',
     'manual-data.js',
     'shortcuts-data.js',
+    'connectors-data.js',
     'app.js',
     'usage-timer.js',
     'pwa.js',

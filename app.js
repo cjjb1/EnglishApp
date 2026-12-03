@@ -15,6 +15,10 @@ const shortcutVerbsTitle = document.getElementById('shortcut-verbs-title');
 const shortcutModeTitle = document.getElementById('shortcut-mode-title');
 const shortcutOnly = document.getElementById('shortcut-only');
 const shortcutWithPhrases = document.getElementById('shortcut-with-phrases');
+const connectorModeMenu = document.getElementById('connector-mode-menu');
+const connectorModeTitle = document.getElementById('connector-mode-title');
+const connectorOnly = document.getElementById('connector-only');
+const connectorWithPhrases = document.getElementById('connector-with-phrases');
 const sectionButtons = new Map(Array.from(exerciseMenu.querySelectorAll('[data-section]'),
     button => [button.dataset.section, button]));
 const homeTitle = document.title;
@@ -75,11 +79,13 @@ const sections = {
     vocabulary: { cards: MANUAL_DATA.vocabulary, countLabel: 'Palabras', itemLabel: 'Palabra', search: 'Buscar palabra…' },
     questions: { cards: MANUAL_DATA.questions, countLabel: 'Preguntas', itemLabel: 'Pregunta', search: 'Buscar pregunta o respuesta…' },
     shortcuts: { cards: SHORTCUTS_DATA, countLabel: 'Atajos', itemLabel: 'Atajo', search: 'Buscar atajo, significado o ejemplo…' },
+    connectors: { cards: CONNECTORS_DATA, countLabel: 'Conectores', itemLabel: 'Conector', search: 'Buscar conector o significado…' },
 };
 const speech = window.speechSynthesis;
 let activeSection = null;
 let activeShortcutVerb = null;
 let activeShortcutMode = null;
+let activeConnectorMode = null;
 let currentPhrasesList = []; // Active list matching current filters
 let currentIndex = 0;
 let starredPhrases = new Set();
@@ -129,10 +135,12 @@ function showExercise(section, verb = null, mode = null) {
     activeSection = section;
     activeShortcutVerb = section === 'shortcuts' && Object.hasOwn(SHORTCUT_GROUPS, verb) ? verb : null;
     activeShortcutMode = activeShortcutVerb && ['shortcuts', 'phrases'].includes(mode) ? mode : null;
+    activeConnectorMode = section === 'connectors' && ['connectors', 'phrases'].includes(mode) ? mode : null;
     exerciseMenu.hidden = true;
     studyView.hidden = true;
     shortcutVerbMenu.hidden = true;
     shortcutModeMenu.hidden = true;
+    connectorModeMenu.hidden = true;
 
     if (section === 'shortcuts' && !activeShortcutMode) {
         document.title = 'Atajos · Connect English';
@@ -150,9 +158,18 @@ function showExercise(section, verb = null, mode = null) {
         return;
     }
 
+    if (section === 'connectors' && !activeConnectorMode) {
+        document.title = 'Conectores · Connect English';
+        connectorModeMenu.hidden = false;
+        connectorModeTitle.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+        return;
+    }
+
     let title = sectionButtons.get(section).querySelector('span').textContent;
     if (section === 'shortcuts') {
-        sections.shortcuts.cards = shortcutPracticeCards(activeShortcutVerb, activeShortcutMode);
+        sections.shortcuts.cards = expressionPracticeCards(
+            SHORTCUTS_DATA.filter(card => card.category === activeShortcutVerb), activeShortcutMode === 'phrases');
         title = activeShortcutMode === 'shortcuts'
             ? 'Atajos de ' + activeShortcutVerb
             : 'Frases de atajos de ' + activeShortcutVerb;
@@ -161,8 +178,17 @@ function showExercise(section, verb = null, mode = null) {
         sections.shortcuts.search = activeShortcutMode === 'shortcuts'
             ? 'Buscar atajo o significado…' : 'Buscar atajo, significado o frase…';
     }
+    if (section === 'connectors') {
+        sections.connectors.cards = expressionPracticeCards(CONNECTORS_DATA, activeConnectorMode === 'phrases');
+        title = activeConnectorMode === 'connectors' ? 'Conectores' : 'Frases de Conectores';
+        sections.connectors.countLabel = activeConnectorMode === 'connectors' ? 'Conectores' : 'Prácticas';
+        sections.connectors.itemLabel = activeConnectorMode === 'connectors' ? 'Conector' : 'Práctica';
+        sections.connectors.search = activeConnectorMode === 'connectors'
+            ? 'Buscar conector o significado…' : 'Buscar conector, significado o frase…';
+    }
     selectSection(section);
-    backToExercisesLabel.textContent = section === 'shortcuts' ? activeShortcutVerb : 'Ejercicios';
+    backToExercisesLabel.textContent = section === 'shortcuts' ? activeShortcutVerb
+        : section === 'connectors' ? 'Conectores' : 'Ejercicios';
     studyTitle.textContent = title;
     document.title = `${title} · Connect English`;
     exerciseMenu.hidden = true;
@@ -177,29 +203,32 @@ function showExerciseMenu() {
     activeSection = null;
     activeShortcutVerb = null;
     activeShortcutMode = null;
+    activeConnectorMode = null;
     document.title = homeTitle;
     studyView.hidden = true;
     shortcutVerbMenu.hidden = true;
     shortcutModeMenu.hidden = true;
+    connectorModeMenu.hidden = true;
     exerciseMenu.hidden = false;
     previousButton?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
 }
 
-function shortcutPracticeCards(verb, mode) {
-    return SHORTCUTS_DATA.filter(card => card.category === verb).flatMap(card => {
-        const shortcutCard = {
+function expressionPracticeCards(cards, includePhrases) {
+    return cards.flatMap(card => {
+        const type = card.shortcut ? 'shortcut' : 'connector';
+        const expressionCard = {
             ...card,
-            id: card.id + ':shortcut',
+            id: card.id + ':' + type,
             favoriteId: card.id,
-            english: card.shortcut,
+            english: card.shortcut ?? card.connector,
             spanish: card.meaning,
-            practiceType: 'shortcut',
+            practiceType: type,
         };
-        if (mode === 'shortcuts') return [shortcutCard];
-        shortcutCard.exampleEnglish = card.english;
-        shortcutCard.exampleSpanish = card.spanish;
-        return [shortcutCard, { ...card, practiceType: 'phrase' }];
+        if (!includePhrases) return [expressionCard];
+        expressionCard.exampleEnglish = card.english;
+        expressionCard.exampleSpanish = card.spanish;
+        return [expressionCard, { ...card, practiceType: 'phrase' }];
     });
 }
 
@@ -208,6 +237,7 @@ function favoriteId(card) {
 }
 
 function progressKey(section) {
+    if (section === 'connectors') return 'connectors_' + activeConnectorMode;
     return section === 'shortcuts'
         ? `shortcuts_${activeShortcutVerb.toLowerCase()}_${activeShortcutMode}`
         : section;
@@ -234,8 +264,9 @@ function selectSection(section, restart = false) {
     });
     categoryFilter.hidden = isShortcuts || categories.size === 0;
     revealBtn.textContent = section === 'questions' ? 'Mostrar traducción y respuesta' : 'Mostrar traducción';
-    answerLabel.textContent = isShortcuts ? 'Atajo de la frase' : 'Respuesta modelo';
-    playAnswerBtn.hidden = isShortcuts;
+    answerLabel.textContent = isShortcuts ? 'Atajo de la frase'
+        : section === 'connectors' ? 'Conector de la frase' : 'Respuesta modelo';
+    playAnswerBtn.hidden = isShortcuts || section === 'connectors';
     autoplayDescription.textContent = section === 'questions'
         ? 'Reproduce la pregunta, la respuesta y sus traducciones'
         : 'Reproduce el inglés y, si está disponible, la traducción';
@@ -369,7 +400,7 @@ function filterPhrases(startIndex = 0) {
     currentPhrasesList = sections[activeSection].cards.filter(card =>
         (category === 'all' || card.category === category)
         && (!starredOnly || starredPhrases.has(favoriteId(card)))
-        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish, card.shortcut, card.meaning, card.note, card.exampleEnglish, card.exampleSpanish]
+        && (!searchQuery || [card.english, card.spanish, card.answerEnglish, card.answerSpanish, card.shortcut, card.connector, card.meaning, card.note, card.exampleEnglish, card.exampleSpanish]
             .some(text => text && normalizeSearch(text).includes(searchQuery)))
     );
     currentIndex = Number.isInteger(startIndex) ? startIndex : 0;
@@ -380,7 +411,8 @@ function updateDisplay() {
     const card = currentPhrasesList[currentIndex];
     const index = card ? currentIndex + 1 : 0;
     const itemLabel = card?.practiceType === 'phrase' ? 'Frase'
-        : card?.practiceType === 'shortcut' ? 'Atajo' : sections[activeSection].itemLabel;
+        : card?.practiceType === 'shortcut' ? 'Atajo'
+        : card?.practiceType === 'connector' ? 'Conector' : sections[activeSection].itemLabel;
     cardIndexLabel.textContent = `${itemLabel} ${index} / ${currentPhrasesList.length}`;
     cardCategoryLabel.textContent = card?.category ?? '';
     cardCategoryLabel.hidden = !card?.category;
@@ -422,13 +454,15 @@ function showSpanish() {
     spanishText.textContent = card.spanish;
     revealBtn.hidden = true;
     if (card.answerEnglish || card.practiceType === 'phrase') {
-        answerEnglish.textContent = card.shortcut ?? card.answerEnglish;
+        answerEnglish.textContent = card.shortcut ?? card.connector ?? card.answerEnglish;
         answerSpanish.textContent = card.meaning ?? card.answerSpanish;
         questionAnswer.hidden = false;
-        if (activeSection === 'shortcuts') {
+        if (activeSection === 'shortcuts' || activeSection === 'connectors') {
             shortcutNote.textContent = card.note;
             shortcutNote.hidden = !card.note;
-            shortcutSource.href = 'https://dictionary.cambridge.org/dictionary/english/' + card.category.toLowerCase();
+            shortcutSource.href = card.source ?? 'https://dictionary.cambridge.org/dictionary/english/' + card.category.toLowerCase();
+            shortcutSource.textContent = activeSection === 'connectors'
+                ? 'Consultar usos de este conector' : 'Consultar usos en Cambridge Dictionary';
             shortcutSourceContainer.hidden = false;
         }
     }
@@ -582,6 +616,13 @@ for (const [button, mode] of [[shortcutOnly, 'shortcuts'], [shortcutWithPhrases,
         showExercise('shortcuts', verb, mode);
     });
 }
+for (const [button, mode] of [[connectorOnly, 'connectors'], [connectorWithPhrases, 'phrases']]) {
+    button.addEventListener('click', () => {
+        history.pushState({ exercise: 'connectors', mode }, '');
+        showExercise('connectors', null, mode);
+    });
+}
+document.getElementById('connectors-back-to-exercises').addEventListener('click', () => history.back());
 document.getElementById('shortcuts-back-to-exercises').addEventListener('click', () => history.back());
 document.getElementById('shortcuts-back-to-verbs').addEventListener('click', () => history.back());
 sectionButtons.forEach((button, section) => {
@@ -685,7 +726,7 @@ nextBtn.addEventListener('click', () => {
 shuffleBtn.addEventListener('click', () => {
     if (isAutoplayRunning) stopAutoplay();
     if (currentPhrasesList.length === 0) return;
-    // Shuffle complete shortcut/phrase pairs so their practice order stays intact.
+    // Shuffle complete expression/phrase pairs so their practice order stays intact.
     const groups = new Map();
     for (const card of currentPhrasesList) {
         const id = favoriteId(card);
